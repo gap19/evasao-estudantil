@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aplicação acadêmica que estima, a partir de dados do primeiro semestre, se um estudante de graduação tende a evadir ou a concluir o curso.">
+  <meta name="color-scheme" content="light dark">
+  <title>Predição de evasão no ensino superior</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+
+    <header class="masthead">
+      <p class="overline">Alerta precoce · Classificação supervisionada</p>
+      <h1>Predição de evasão no ensino superior</h1>
+      <p class="lede">
+        Informe os dados de um estudante ao final do primeiro semestre letivo. Um modelo de
+        classificação estima se o perfil tende à evasão ou à conclusão do curso.
+      </p>
+
+      <!-- Ficha do modelo, preenchida com os dados da rota /model -->
+      <section class="model-card" aria-label="Ficha do modelo em uso">
+        <p class="model-card__status" id="model-status" role="status">Consultando a API…</p>
+        <dl class="model-card__data" id="model-data" hidden>
+          <div><dt>Algoritmo</dt><dd data-model="model_name"></dd></div>
+          <div><dt>Treinamento</dt><dd data-model="training_rows"></dd></div>
+          <div><dt>Teste</dt><dd data-model="holdout_rows"></dd></div>
+          <div><dt>Acurácia</dt><dd data-model="accuracy"></dd></div>
+          <div><dt>Precisão</dt><dd data-model="precision"></dd></div>
+          <div><dt>Revocação</dt><dd data-model="recall"></dd></div>
+          <div><dt>F1</dt><dd data-model="f1"></dd></div>
+        </dl>
+      </section>
+    </header>
+
+    <main class="layout">
+
+      <form class="form" id="student-form">
+        <p class="examples">
+          Preencher com um exemplo:
+          <button type="button" class="link-button" data-example="a">perfil A</button>
+          <button type="button" class="link-button" data-example="b">perfil B</button>
+        </p>
+
+        <fieldset class="group">
+          <legend><span class="group__number">01</span> Ingresso</legend>
+          <div class="fields">
+            <div class="field">
+              <label for="age_at_enrollment">Idade na matrícula</label>
+              <input type="number" id="age_at_enrollment" name="age_at_enrollment"
+                     min="17" max="70" step="1" inputmode="numeric" required
+                     aria-describedby="age_at_enrollment-hint">
+              <p class="hint" id="age_at_enrollment-hint">17 a 70 anos</p>
+            </div>
+            <div class="field">
+              <label for="admission_grade">Nota de admissão</label>
+              <input type="number" id="admission_grade" name="admission_grade"
+                     min="0" max="200" step="any" inputmode="decimal" required
+                     aria-describedby="admission_grade-hint">
+              <p class="hint" id="admission_grade-hint">Escala de 0 a 200</p>
+            </div>
+            <div class="field">
+              <label for="previous_qualification_grade">Nota da qualificação anterior</label>
+              <input type="number" id="previous_qualification_grade" name="previous_qualification_grade"
+                     min="0" max="200" step="any" inputmode="decimal" required
+                     aria-describedby="previous_qualification_grade-hint">
+              <p class="hint" id="previous_qualification_grade-hint">Escala de 0 a 200</p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend><span class="group__number">02</span> Situação financeira</legend>
+          <div class="fields">
+            <div class="field">
+              <span class="field__label" id="scholarship_holder-label">Bolsista</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="scholarship_holder-label">
+                <input type="radio" id="scholarship_holder-0" name="scholarship_holder" value="0" required>
+                <label for="scholarship_holder-0">Não</label>
+                <input type="radio" id="scholarship_holder-1" name="scholarship_holder" value="1">
+                <label for="scholarship_holder-1">Sim</label>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field__label" id="debtor-label">Possui dívidas</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="debtor-label">
+                <input type="radio" id="debtor-0" name="debtor" value="0" required>
+                <label for="debtor-0">Não</label>
+                <input type="radio" id="debtor-1" name="debtor" value="1">
+                <label for="debtor-1">Sim</label>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field__label" id="tuition_fees_up_to_date-label">Mensalidades em dia</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="tuition_fees_up_to_date-label">
+                <input type="radio" id="tuition_fees_up_to_date-0" name="tuition_fees_up_to_date" value="0" required>
+                <label for="tuition_fees_up_to_date-0">Não</label>
+                <input type="radio" id="tuition_fees_up_to_date-1" name="tuition_fees_up_to_date" value="1">
+                <label for="tuition_fees_up_to_date-1">Sim</label>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend><span class="group__number">03</span> Primeiro semestre</legend>
+          <div class="fields">
+            <div class="field">
+              <label for="units_enrolled_1st_sem">Unidades matriculadas</label>
+              <input type="number" id="units_enrolled_1st_sem" name="units_enrolled_1st_sem"
+                     min="0" max="30" step="1" inputmode="numeric" required
+                     aria-describedby="units_enrolled_1st_sem-hint">
+              <p class="hint" id="units_enrolled_1st_sem-hint">0 a 30 unidades curriculares</p>
+            </div>
+            <div class="field">
+              <label for="units_evaluations_1st_sem">Avaliações realizadas</label>
+              <input type="number" id="units_evaluations_1st_sem" name="units_evaluations_1st_sem"
+                     min="0" max="50" step="1" inputmode="numeric" required
+                     aria-describedby="units_evaluations_1st_sem-hint">
+              <p class="hint" id="units_evaluations_1st_sem-hint">0 a 50 avaliações</p>
+            </div>
+            <div class="field">
+              <label for="units_approved_1st_sem">Unidades aprovadas</label>
+              <input type="number" id="units_approved_1st_sem" name="units_approved_1st_sem"
+                     min="0" max="30" step="1" inputmode="numeric" required
+                     aria-describedby="units_approved_1st_sem-hint">
+              <p class="hint" id="units_approved_1st_sem-hint">Até o número de matriculadas</p>
+            </div>
+            <div class="field">
+              <label for="units_grade_1st_sem">Média das notas</label>
+              <input type="number" id="units_grade_1st_sem" name="units_grade_1st_sem"
+                     min="0" max="20" step="any" inputmode="decimal" required
+                     aria-describedby="units_grade_1st_sem-hint">
+              <p class="hint" id="units_grade_1st_sem-hint">Escala de 0 a 20; zero se não houver aprovações</p>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button type="submit" class="button button--primary" id="submit-button">Calcular predição</button>
+          <button type="reset" class="button">Limpar</button>
+        </div>
+      </form>
+
+      <aside class="result" id="result" aria-labelledby="result-title">
+        <h2 class="result__title" id="result-title">Resultado</h2>
+
+        <div aria-live="polite">
+          <p class="result__placeholder" id="result-placeholder">
+            A classe predita será exibida aqui após o envio dos dados.
+          </p>
+
+          <div id="result-content" hidden>
+            <p class="result__caption">Classe predita</p>
+            <p class="result__class">
+              <span class="result__mark" id="result-mark" aria-hidden="true"></span>
+              <span id="result-label"></span>
+            </p>
+            <p class="result__summary" id="result-summary"></p>
+
+            <!-- Eixo da função de decisão; exibido apenas se o modelo a fornecer -->
+            <figure class="axis" id="score-axis" hidden>
+              <div class="axis__track" aria-hidden="true">
+                <span class="axis__margin"></span>
+                <span class="axis__tick" style="left: 41.667%"></span>
+                <span class="axis__tick axis__tick--zero" style="left: 50%"></span>
+                <span class="axis__tick" style="left: 58.333%"></span>
+                <span class="axis__marker" id="score-marker"></span>
+              </div>
+              <div class="axis__scale" aria-hidden="true">
+                <span style="left: 0%">Conclusão</span>
+                <span style="left: 41.667%">-1</span>
+                <span style="left: 50%">0</span>
+                <span style="left: 58.333%">+1</span>
+                <span style="left: 100%">Evasão</span>
+              </div>
+              <figcaption id="score-caption"></figcaption>
+            </figure>
+
+            <p class="result__stale" id="result-stale" hidden>
+              Os dados foram alterados depois desta predição. Calcule novamente para atualizar o resultado.
+            </p>
+          </div>
+        </div>
+
+        <p class="result__error" id="result-error" role="alert" hidden></p>
+
+        <p class="result__note">
+          Estimativa estatística de apoio à decisão. Não substitui a avaliação de um profissional.
+        </p>
+      </aside>
+
+    </main>
+
+    <footer class="colophon">
+      <p>
+        Dados de treinamento: Realinho et al. (2021), <cite>Predict Students' Dropout and Academic Success</cite>,
+        UCI Machine Learning Repository, licença CC BY 4.0.
+      </p>
+      <p>Aplicação acadêmica. Os dados informados não são armazenados.</p>
+    </footer>
+
+  </div>
+  <script src="scripts.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+"""API de predição de evasão estudantil.
+
+Carrega o modelo de classificação exportado pelo notebook e expõe uma rota que
+recebe os dados de um estudante e devolve a classe predita. Nenhum dado
+recebido é armazenado.
+"""
+
+from flask import redirect
+from flask_cors import CORS
+from flask_openapi3 import Info, OpenAPI, Tag
+
+from ml import DropoutPredictor
+from schemas import ModelInfoSchema, PredictionSchema, StudentSchema
+
+info = Info(
+    title="API de Predição de Evasão Estudantil",
+    version="1.0.0",
+    description=(
+        "Serve um modelo de classificação que estima, ao final do primeiro semestre, "
+        "se um estudante de graduação tende a evadir ou a concluir o curso."
+    ),
+)
+app = OpenAPI(__name__, info=info)
+
+# O front-end é aberto como arquivo local, em origem distinta da API. A liberação
+# vale para a demonstração local; em produção, as origens devem ser restringidas.
+CORS(app)
+
+# O modelo é carregado uma única vez, na inicialização da aplicação
+predictor = DropoutPredictor.from_artifacts()
+
+docs_tag = Tag(name="Documentação", description="Documentação interativa da API")
+model_tag = Tag(name="Modelo", description="Informações do modelo e predição")
+
+
+@app.get("/", tags=[docs_tag])
+def home():
+    """Redireciona para a documentação interativa da API."""
+    return redirect("/openapi")
+
+
+@app.get("/model", tags=[model_tag], responses={200: ModelInfoSchema})
+def get_model_info():
+    """Retorna a identificação do modelo em uso e o seu desempenho no conjunto de teste."""
+    return ModelInfoSchema(**predictor.metadata).model_dump()
+
+
+@app.post("/predict", tags=[model_tag], responses={200: PredictionSchema})
+def predict(body: StudentSchema):
+    """Prediz se o estudante tende a evadir ou a concluir o curso.
+
+    Os dados são validados quanto ao tipo, ao intervalo e à consistência entre
+    campos. Entradas inválidas resultam em resposta 422 com a descrição do erro.
+    """
+    prediction, label, score = predictor.predict_student(body.model_dump())
+    return PredictionSchema(prediction=prediction, label=label, decision_score=score).model_dump()
