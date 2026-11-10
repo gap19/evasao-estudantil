@@ -4,17 +4,15 @@
 
 MVP que integra os conteúdos de Engenharia de Sistemas de Software Inteligentes, Desenvolvimento Full Stack Básico e Desenvolvimento de Software Seguro. O trabalho compreende um modelo de aprendizado de máquina clássico, que estima se um estudante de graduação tende a evadir ou a concluir o curso, e uma aplicação full stack que serve esse modelo.
 
-**Autor:** Gabriel Aleixo Prata
-
 ## Visão geral
 
 O problema é tratado como classificação binária. A partir de dez atributos conhecidos até o final do primeiro semestre letivo (idade, notas de ingresso, situação financeira perante a instituição e desempenho no semestre), o modelo prediz a classe **Evasão** ou **Conclusão**.
 
 O projeto é composto por três partes:
 
-1. **Notebook de aprendizado de máquina.** Documenta a carga dos dados, a análise exploratória, a separação entre treino e teste, a transformação dos dados, a modelagem com KNN, Árvore de Classificação, Naive Bayes e SVM, a otimização de hiperparâmetros, a avaliação dos modelos, a exportação do modelo final e uma reflexão sobre segurança e privacidade.
-2. **Back-end.** API em Flask que carrega o modelo exportado e expõe uma rota de predição, com validação das entradas e documentação OpenAPI.
-3. **Front-end.** Página em HTML, CSS e JavaScript na qual os dados do estudante são informados e a classe predita é exibida.
+1. **Notebook de aprendizado de máquina:** documenta a carga dos dados, a análise exploratória, a separação entre treino e teste, a transformação dos dados, a modelagem com KNN, Árvore de Classificação, Naive Bayes e SVM, a otimização de hiperparâmetros, a avaliação dos modelos, a exportação do modelo final e uma reflexão sobre segurança e privacidade.
+2. **Back-end:** API em Flask que carrega o modelo exportado e expõe uma rota de predição, com validação das entradas e documentação OpenAPI.
+3. **Front-end:** página em HTML, CSS e JavaScript na qual os dados do estudante são informados e a classe predita é exibida.
 
 ## Estrutura do repositório
 
@@ -98,11 +96,11 @@ O modelo selecionado foi um SVM com *kernel* linear, escolhido pelo maior F1 mé
 
 A reflexão sobre as boas práticas de desenvolvimento de software seguro aplicáveis ao problema encontra-se na seção 11 do notebook. As seguintes práticas foram adotadas na aplicação:
 
-- **Minimização de dados.** O modelo utiliza dez atributos e dispensa dados sensíveis, como gênero, estado civil e nacionalidade. Nenhum dado que identifique o estudante é solicitado.
-- **Ausência de persistência.** Os dados recebidos são utilizados apenas para o cálculo da predição e não são armazenados.
-- **Validação das entradas.** A API valida o tipo, o intervalo e a consistência dos campos, e rejeita campos não previstos.
-- **Integridade do modelo.** O arquivo do modelo só é carregado após a conferência do seu resumo SHA-256 com o valor registrado nos metadados.
-- **Controle de qualidade na implantação.** O teste automatizado impede a implantação de um modelo com desempenho inferior ao exigido.
+- **Minimização de dados:** o modelo utiliza dez atributos e dispensa dados sensíveis, como gênero, estado civil e nacionalidade, e nenhum dado que identifique o estudante é solicitado.
+- **Ausência de persistência:** os dados recebidos são utilizados apenas para o cálculo da predição e não são armazenados.
+- **Validação das entradas:** a API valida o tipo, o intervalo e a consistência dos campos, e rejeita campos não previstos.
+- **Integridade do modelo:** o arquivo do modelo só é carregado após a conferência do seu resumo SHA-256 com o valor registrado nos metadados.
+- **Controle de qualidade na implantação:** o teste automatizado impede a implantação de um modelo com desempenho inferior ao exigido.
 
 A aplicação destina-se à execução local e à demonstração. O uso em produção exigiria, entre outras medidas, tráfego cifrado por HTTPS, autenticação e controle de acesso, e restrição das origens aceitas pela API.
 
