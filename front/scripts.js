@@ -8,7 +8,7 @@
 const API_URL = "http://127.0.0.1:5000";
 
 // Maior valor absoluto da função de decisão representado no eixo do resultado
-const SCORE_AXIS_LIMIT = 6;
+const SCORE_AXIS_LIMIT = 8;
 
 // Perfis de exemplo para demonstração
 const EXAMPLES = {
@@ -49,7 +49,20 @@ const MESSAGES = {
   approvedAboveEnrolled: "As unidades aprovadas não podem exceder as unidades matriculadas.",
   approvedAboveEvaluations: "As unidades aprovadas não podem exceder as avaliações realizadas.",
   gradeWithoutApproval: "A média deve ser zero quando não há unidades aprovadas.",
-  approvalWithoutGrade: "A média deve ser maior que zero quando há unidades aprovadas.",
+  approvalBelowMinimum: "Quando há unidades aprovadas, a média deve ser de ao menos 9,5.",
+};
+
+const FIELD_LABELS = {
+  age_at_enrollment: "Idade na matrícula",
+  admission_grade: "Nota de admissão",
+  previous_qualification_grade: "Nota da qualificação anterior",
+  scholarship_holder: "Bolsista",
+  debtor: "Possui dívidas",
+  tuition_fees_up_to_date: "Mensalidades em dia",
+  units_enrolled_1st_sem: "Unidades matriculadas",
+  units_evaluations_1st_sem: "Avaliações realizadas",
+  units_approved_1st_sem: "Unidades aprovadas",
+  units_grade_1st_sem: "Média das notas",
 };
 
 /* --------------------------------------------------------------------------
@@ -71,6 +84,8 @@ const resultError = document.getElementById("result-error");
 const scoreAxis = document.getElementById("score-axis");
 const scoreMarker = document.getElementById("score-marker");
 const scoreCaption = document.getElementById("score-caption");
+const scoreFactors = document.getElementById("score-factors");
+const factorsList = document.getElementById("factors-list");
 
 /* --------------------------------------------------------------------------
    Formatação
@@ -146,6 +161,10 @@ function fillForm(student) {
     }
   });
   validateConsistency();
+  resultError.hidden = true;
+  if (resultContent.hidden) {
+    resultPlaceholder.hidden = false;
+  }
   markResultAsStale();
 }
 
@@ -171,8 +190,8 @@ function validateConsistency() {
   let gradeMessage = "";
   if (approved === 0 && grade > 0) {
     gradeMessage = MESSAGES.gradeWithoutApproval;
-  } else if (approved > 0 && grade === 0) {
-    gradeMessage = MESSAGES.approvalWithoutGrade;
+  } else if (approved > 0 && grade < 9.5) {
+    gradeMessage = MESSAGES.approvalBelowMinimum;
   }
 
   units_approved_1st_sem.setCustomValidity(approvedMessage);
@@ -206,20 +225,31 @@ async function requestPrediction(student) {
 }
 
 /**
- * Converte os erros de validação da API em uma mensagem. As regras de
+ * Converte os erros de validação da API em uma mensagem legível. As regras de
  * consistência entre campos já vêm descritas em português pela API.
  */
 function describeValidationErrors(errors) {
-  const consistencyError = errors.find((error) => error.loc.length === 0);
-  return consistencyError ? consistencyError.msg : MESSAGES.rejected;
+  if (!Array.isArray(errors) || errors.length === 0) {
+    return MESSAGES.rejected;
+  }
+  const consistencyError = errors.find((error) => Array.isArray(error.loc) && error.loc.length === 0);
+  if (consistencyError) {
+    return consistencyError.msg;
+  }
+  const fieldName = Array.isArray(errors[0].loc) ? errors[0].loc[0] : null;
+  if (fieldName && FIELD_LABELS[fieldName]) {
+    return `Valor inválido em "${FIELD_LABELS[fieldName]}". Verifique a faixa indicada no formulário.`;
+  }
+  return MESSAGES.rejected;
 }
 
-function renderPrediction({ prediction, label, decision_score: score }) {
+function renderPrediction({ prediction, label, decision_score: score, top_factors: factors = [] }) {
   result.dataset.class = prediction;
   result.classList.remove("is-stale");
   resultLabel.textContent = label;
   resultSummary.textContent = SUMMARIES[prediction];
   renderScoreAxis(score);
+  renderFactors(factors);
 
   resultStale.hidden = true;
   resultError.hidden = true;
@@ -229,8 +259,8 @@ function renderPrediction({ prediction, label, decision_score: score }) {
 
 /** Posiciona o marcador no eixo conforme o valor da função de decisão. */
 function renderScoreAxis(score) {
-  scoreAxis.hidden = score === null;
-  if (score === null) {
+  scoreAxis.hidden = score == null;
+  if (score == null) {
     return;
   }
   const clamped = Math.max(-SCORE_AXIS_LIMIT, Math.min(SCORE_AXIS_LIMIT, score));
@@ -241,7 +271,37 @@ function renderScoreAxis(score) {
     "na faixa de -1 a +1, a margem do classificador, a predição é menos segura.";
 }
 
+/** Lista os atributos que mais deslocaram o escore em relação ao perfil médio. */
+function renderFactors(factors) {
+  factorsList.replaceChildren();
+  if (!Array.isArray(factors) || factors.length === 0) {
+    scoreFactors.hidden = true;
+    return;
+  }
+  factors.forEach(({ label, contribution, direction }) => {
+    const item = document.createElement("li");
+    item.className = "factors__item";
+
+    const name = document.createElement("span");
+    name.textContent = label;
+
+    const delta = document.createElement("span");
+    delta.className = `factors__delta factors__delta--${direction}`;
+    const targetLabel = direction === "dropout" ? "Evasão" : "Conclusão";
+    delta.textContent = `${signedFormat.format(contribution)} (${targetLabel})`;
+
+    item.append(name, delta);
+    factorsList.appendChild(item);
+  });
+  scoreFactors.hidden = false;
+}
+
 function renderError(message) {
+  delete result.dataset.class;
+  result.classList.remove("is-stale");
+  resultContent.hidden = true;
+  resultPlaceholder.hidden = true;
+  resultStale.hidden = true;
   resultError.textContent = message;
   resultError.hidden = false;
 }
@@ -256,8 +316,13 @@ function markResultAsStale() {
 }
 
 function clearResult() {
+  form.elements.units_approved_1st_sem.setCustomValidity("");
+  form.elements.units_grade_1st_sem.setCustomValidity("");
   delete result.dataset.class;
   result.classList.remove("is-stale");
+  factorsList.replaceChildren();
+  scoreFactors.hidden = true;
+  resultStale.hidden = true;
   resultContent.hidden = true;
   resultError.hidden = true;
   resultPlaceholder.hidden = false;
@@ -292,6 +357,10 @@ form.addEventListener("submit", handleSubmit);
 form.addEventListener("reset", clearResult);
 form.addEventListener("input", () => {
   validateConsistency();
+  resultError.hidden = true;
+  if (resultContent.hidden) {
+    resultPlaceholder.hidden = false;
+  }
   markResultAsStale();
 });
 

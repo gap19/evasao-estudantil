@@ -433,7 +433,7 @@ h1 {
 
 .axis__margin {
   position: absolute;
-  inset: 0 41.667% 0 41.667%;
+  inset: 0 43.75% 0 43.75%;
   background: var(--rule);
   opacity: 0.55;
 }
@@ -491,6 +491,51 @@ h1 {
   color: var(--muted);
 }
 
+/* Fatores contribuintes */
+.factors {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 1rem;
+}
+
+.factors__title {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.factors__list {
+  list-style: none;
+  margin: 0.625rem 0 0;
+  padding: 0;
+}
+
+.factors__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.3125rem 0;
+  font-size: 0.84375rem;
+}
+
+.factors__delta {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 0.78125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.factors__delta--dropout {
+  color: var(--dropout);
+}
+
+.factors__delta--completion {
+  color: var(--completion);
+}
+
 /* Estados complementares */
 .result__stale,
 .result__error {
@@ -507,7 +552,8 @@ h1 {
 
 .result.is-stale .result__class,
 .result.is-stale .result__summary,
-.result.is-stale .axis {
+.result.is-stale .axis,
+.result.is-stale .factors {
   opacity: 0.4;
 }
 

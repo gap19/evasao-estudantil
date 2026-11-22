@@ -4,15 +4,17 @@
 
 MVP que integra os conteúdos de Engenharia de Sistemas de Software Inteligentes, Desenvolvimento Full Stack Básico e Desenvolvimento de Software Seguro. O trabalho compreende um modelo de aprendizado de máquina clássico, que estima se um estudante de graduação tende a evadir ou a concluir o curso, e uma aplicação full stack que serve esse modelo.
 
+**Autor:** Gabriel Aleixo Prata
+
 ## Visão geral
 
-O problema é tratado como classificação binária. A partir de dez atributos conhecidos até o final do primeiro semestre letivo (idade, notas de ingresso, situação financeira perante a instituição e desempenho no semestre), o modelo prediz a classe **Evasão** ou **Conclusão**.
+O problema é tratado como classificação binária para estudantes efetivamente matriculados em disciplinas no primeiro semestre. A partir de dez atributos conhecidos até o final do primeiro semestre letivo (idade, notas de ingresso, situação financeira perante a instituição e desempenho no semestre), o modelo prediz a classe **Evasão** ou **Conclusão**.
 
 O projeto é composto por três partes:
 
-1. **Notebook de aprendizado de máquina:** documenta a carga dos dados, a análise exploratória, a separação entre treino e teste, a transformação dos dados, a modelagem com KNN, Árvore de Classificação, Naive Bayes e SVM, a otimização de hiperparâmetros, a avaliação dos modelos, a exportação do modelo final e uma reflexão sobre segurança e privacidade.
-2. **Back-end:** API em Flask que carrega o modelo exportado e expõe uma rota de predição, com validação das entradas e documentação OpenAPI.
-3. **Front-end:** página em HTML, CSS e JavaScript na qual os dados do estudante são informados e a classe predita é exibida.
+1. **Notebook de aprendizado de máquina:** documenta a carga dos dados por URL, o diagnóstico de qualidade cadastral, a separação estratificada entre treino e teste, a transformação seletiva dos dados contínuos (`ColumnTransformer`), a modelagem com KNN, Árvore de Classificação, Naive Bayes e SVM, a otimização de hiperparâmetros com validação cruzada, a avaliação global e por subgrupos no conjunto de teste, a exportação do modelo final e a reflexão sobre segurança e privacidade.
+2. **Back-end:** API em Flask que confere a integridade do modelo exportado, carrega-o uma única vez e expõe a rota de predição com validação estrita de domínio, decomposição dos principais fatores da decisão e documentação OpenAPI.
+3. **Front-end:** página em HTML, CSS e JavaScript na qual os dados do estudante são informados e o resultado da predição, a posição na fronteira de decisão e os principais fatores contribuintes são exibidos.
 
 ## Estrutura do repositório
 
@@ -30,9 +32,9 @@ O projeto é composto por três partes:
 
 ## Notebook
 
-O notebook pode ser aberto diretamente no Google Colab pelo botão no início deste documento e executado do início ao fim, sem configuração. O conjunto de dados é carregado por URL, e todas as bibliotecas utilizadas fazem parte do ambiente padrão do Colab.
+O notebook pode ser aberto diretamente no Google Colab pelo botão no início deste documento e executado do início ao fim, sem exigir configuração para reproduzir a análise e os experimentos: o conjunto de dados é carregado por URL e todas as bibliotecas utilizadas já estão pré-instaladas no ambiente padrão do Colab. Caso se deseje reexportar o arquivo `.joblib` no Colab para substituir os artefatos servidos pela API local, basta descomentar o comando `%pip install` indicado no topo da primeira célula de código para alinhar as versões de `scikit-learn`, `numpy` e `scipy` às fixadas em `api/requirements.txt`.
 
-Ao final da execução, três arquivos são gravados no diretório `artifacts/`: o modelo (`dropout_model.joblib`), os metadados (`model_metadata.json`) e o conjunto de teste (`holdout_test.csv`). Os arquivos presentes em `api/artifacts/` foram gerados dessa forma.
+Ao final da execução, três arquivos são gravados no diretório `artifacts/`: o modelo (`dropout_model.joblib`), os metadados (`model_metadata.json`, incluindo os resumos SHA-256 do modelo e do *holdout*) e o conjunto de teste (`holdout_test.csv`). Os arquivos presentes em `api/artifacts/` foram gerados dessa forma.
 
 ## Como executar a aplicação
 
@@ -58,7 +60,7 @@ A API fica disponível em `http://127.0.0.1:5000`. A documentação interativa p
 
 ### Front-end
 
-Com o back-end em execução, basta abrir o arquivo `front/index.html` no navegador. O formulário pode ser preenchido manualmente ou com um dos dois perfis de exemplo. Após o envio, a página exibe a classe predita e, para o modelo SVM, a posição do estudante em relação à fronteira de decisão do classificador.
+Com o back-end em execução, basta abrir o arquivo `front/index.html` no navegador. O formulário pode ser preenchido manualmente ou com um dos dois perfis de exemplo. Após o envio, a página exibe a classe predita e, para o modelo SVM linear, a posição do estudante em relação à fronteira de decisão do classificador e os principais atributos que contribuíram para o escore.
 
 ## Teste automatizado do modelo
 
@@ -73,36 +75,36 @@ O arquivo `tests/test_model_performance.py` carrega o modelo implantado e o aval
 
 | Métrica (classe de evasão) | Mínimo exigido | Modelo atual |
 |---|---|---|
-| Acurácia | 0,85 | 0,873 |
-| Precisão | 0,85 | 0,910 |
-| Revocação | 0,70 | 0,750 |
-| F1 | 0,78 | 0,822 |
+| Acurácia | 0,85 | 0,879 |
+| Precisão | 0,85 | 0,911 |
+| Revocação | 0,70 | 0,762 |
+| F1 | 0,78 | 0,830 |
 
-Os limites foram definidos a partir do desempenho estimado por validação cruzada, com margem compatível com a variação observada entre partições. A justificativa completa encontra-se na seção 10.3 do notebook.
+Os pisos estabelecem margens operacionais de segurança abaixo das médias da validação cruzada de 10 partições (folgas de 0,045 em acurácia e precisão, 0,124 em revocação e 0,078 em F1, correspondentes a cerca de 0,03 a 0,06 abaixo do *holdout*), acomodando a oscilação amostral entre partições sem admitir modelos pouco sensíveis ou imprecisos. Entre os quatro algoritmos otimizados no notebook, apenas o SVM linear (`F1 = 0,830`) e a Árvore de Classificação podada (`F1 = 0,821`) atendem simultaneamente aos quatro pisos, ao passo que KNN (`revocação = 0,684`) e Naive Bayes (`F1 = 0,736`) são reprovados. A justificativa completa encontra-se na seção 10.4 do notebook.
 
-Os demais testes verificam a carga do modelo, incluindo a rejeição de um arquivo adulterado, e o comportamento das rotas da API diante de entradas válidas e inválidas.
+Os demais testes verificam a integridade SHA-256 do modelo e do arquivo `holdout_test.csv`, a consistência entre as métricas recalculadas e `holdout_metrics` nos metadados, a rejeição de modelo adulterado, o suporte a resumo SHA-256 fixado externamente, o alerta de divergência de versão do Scikit-Learn, a consistência aditiva das explicações individuais e o comportamento das rotas da API diante de entradas válidas e inválidas.
 
 ### Substituição do modelo
 
 Para implantar um novo modelo, devem ser copiados para `api/artifacts/` os três arquivos gerados pelo notebook e, em seguida, executados os testes. Um modelo que não atenda aos requisitos de desempenho é reprovado pelo teste e não deve ser implantado.
 
-O modelo deve ser gerado com a mesma versão do Scikit-Learn indicada em `api/requirements.txt`, pois arquivos serializados não são garantidamente compatíveis entre versões. Se o ambiente do Colab utilizar outra versão, é preciso instalar a versão indicada antes de executar o notebook.
+O modelo deve ser serializado com as mesmas versões de `scikit-learn`, `numpy` e `scipy` fixadas em `api/requirements.txt`, pois binários `joblib` não têm compatibilidade garantida entre versões distintas. Se o ambiente do Colab utilizar outra versão, descomente a linha `%pip install` na primeira célula de código do notebook antes de executá-lo.
 
 ## Resultados
 
-O modelo selecionado foi um SVM com *kernel* linear, escolhido pelo maior F1 médio em validação cruzada estratificada com 10 partições. No conjunto de teste, com 726 estudantes, o modelo identificou 75% dos casos de evasão, com precisão de 91% e acurácia de 87%. A análise completa dos resultados e dos pontos de atenção encontra-se na seção 10 do notebook.
+O modelo selecionado foi um SVM com *kernel* linear, atributos contínuos padronizados e ponderação balanceada de classes, escolhido pelo maior F1 médio (0,858) em validação cruzada estratificada com 10 partições. No conjunto de teste independente, com 696 estudantes, o modelo identificou 76,2% dos casos de evasão, com precisão de 91,1%, acurácia de 87,9% e F1 de 0,830. A análise completa dos resultados, da auditoria por subgrupos e dos pontos de atenção encontra-se na seção 10 do notebook.
 
 ## Segurança e privacidade
 
 A reflexão sobre as boas práticas de desenvolvimento de software seguro aplicáveis ao problema encontra-se na seção 11 do notebook. As seguintes práticas foram adotadas na aplicação:
 
 - **Minimização de dados:** o modelo utiliza dez atributos e dispensa dados sensíveis, como gênero, estado civil e nacionalidade, e nenhum dado que identifique o estudante é solicitado.
-- **Ausência de persistência:** os dados recebidos são utilizados apenas para o cálculo da predição e não são armazenados.
-- **Validação das entradas:** a API valida o tipo, o intervalo e a consistência dos campos, e rejeita campos não previstos.
-- **Integridade do modelo:** o arquivo do modelo só é carregado após a conferência do seu resumo SHA-256 com o valor registrado nos metadados.
-- **Controle de qualidade na implantação:** o teste automatizado impede a implantação de um modelo com desempenho inferior ao exigido.
+- **Ausência de persistência:** os dados recebidos são utilizados apenas em memória para o cálculo da predição e não são armazenados em banco de dados; em produção, servidores WSGI e proxies reversos também devem ser configurados para não registrar corpos JSON em *logs* HTTP.
+- **Validação estrita das entradas:** a API valida tipos estritos em campos inteiros e decimais (rejeitando coerções de booleanos, textos, `NaN` e infinito), pisos empíricos e regulatórios combinados às escalas oficiais do ensino superior português e regras de consistência entre campos, além de rejeitar atributos não previstos.
+- **Integridade do modelo:** o arquivo serializado só é carregado após a conferência do seu resumo SHA-256 e da versão do Scikit-Learn. A comparação com `model_metadata.json` protege contra corrupção acidental ou troca descoordenada de artefatos na execução local; já a proteção contra adulteração intencional em disco requer fixar o hash externamente na variável de ambiente `EXPECTED_MODEL_SHA256`.
+- **Controle de qualidade na implantação:** o teste automatizado confere o resumo SHA-256 do conjunto de teste e impede a implantação de um modelo com desempenho inferior ao exigido.
 
-A aplicação destina-se à execução local e à demonstração. O uso em produção exigiria, entre outras medidas, tráfego cifrado por HTTPS, autenticação e controle de acesso, e restrição das origens aceitas pela API.
+A aplicação destina-se à execução local e à demonstração. O uso em produção exigiria, entre outras medidas, tráfego cifrado por HTTPS, autenticação e controle de acesso, restrição das origens CORS aceitas pela API, limitação de taxa (*rate limiting*) e garantia de supervisão humana e revisão de decisões automatizadas nos termos do **art. 20 da LGPD** (Lei nº 13.709/2018).
 
 ## Conjunto de dados
 

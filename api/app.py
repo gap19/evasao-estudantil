@@ -52,5 +52,12 @@ def predict(body: StudentSchema):
     Os dados são validados quanto ao tipo, ao intervalo e à consistência entre
     campos. Entradas inválidas resultam em resposta 422 com a descrição do erro.
     """
-    prediction, label, score = predictor.predict_student(body.model_dump())
-    return PredictionSchema(prediction=prediction, label=label, decision_score=score).model_dump()
+    student = body.model_dump()
+    prediction, label, score = predictor.predict_student(student)
+    factors = predictor.explain_student(student)
+    return PredictionSchema(
+        prediction=prediction,
+        label=label,
+        decision_score=score,
+        top_factors=factors,
+    ).model_dump()

@@ -1,8 +1,9 @@
 {
   "model_name": "SVM",
-  "transformation": "Original",
+  "transformation": "Padronizado",
   "hyperparameters": {
     "C": 10,
+    "class_weight": "balanced",
     "kernel": "linear"
   },
   "features": [
@@ -17,6 +18,30 @@
     "units_approved_1st_sem",
     "units_grade_1st_sem"
   ],
+  "feature_labels": {
+    "age_at_enrollment": "Idade na matrícula",
+    "admission_grade": "Nota de admissão",
+    "previous_qualification_grade": "Nota da qualificação anterior",
+    "scholarship_holder": "Bolsista",
+    "debtor": "Devedor",
+    "tuition_fees_up_to_date": "Mensalidades em dia",
+    "units_enrolled_1st_sem": "Unidades matriculadas (1º sem.)",
+    "units_evaluations_1st_sem": "Avaliações realizadas (1º sem.)",
+    "units_approved_1st_sem": "Unidades aprovadas (1º sem.)",
+    "units_grade_1st_sem": "Média das notas (1º sem.)"
+  },
+  "feature_means": {
+    "age_at_enrollment": 23.504313,
+    "admission_grade": 126.793242,
+    "previous_qualification_grade": 132.599461,
+    "scholarship_holder": 0.264917,
+    "debtor": 0.113947,
+    "tuition_fees_up_to_date": 0.862689,
+    "units_enrolled_1st_sem": 6.608914,
+    "units_evaluations_1st_sem": 8.423796,
+    "units_approved_1st_sem": 4.963695,
+    "units_grade_1st_sem": 10.961724
+  },
   "target": "dropout",
   "class_labels": {
     "0": "Conclusão",
@@ -24,14 +49,15 @@
   },
   "selection_metric": "f1",
   "holdout_metrics": {
-    "accuracy": 0.8733,
-    "precision": 0.9103,
-    "recall": 0.75,
-    "f1": 0.8224
+    "accuracy": 0.8793,
+    "precision": 0.9111,
+    "recall": 0.7621,
+    "f1": 0.83
   },
-  "training_rows": 2904,
-  "holdout_rows": 726,
+  "training_rows": 2782,
+  "holdout_rows": 696,
   "seed": 7,
   "sklearn_version": "1.9.1",
-  "model_sha256": "818e2d40eaf0f8fb07046089310cd8c53ec291ab8f5b4a0a91c4899f0a9ea0eb"
+  "model_sha256": "96710707bc21fb64d6722a6626acb29444db6649729527b3234e20fdad5970cd",
+  "holdout_sha256": "c98551e5ac48684ff0e30ff055b2cb17da3fc5bd60c3f8b961f0e67dcba5baa8"
 }
