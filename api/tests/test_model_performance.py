@@ -1,20 +1,19 @@
-"""Teste de desempenho e integridade da avaliação do modelo implantado.
+"""Testes de desempenho e integridade do modelo implantado.
 
-Verifica se o conjunto de teste e os metadados em artifacts/ estão íntegros e
-consistentes entre si, e se o modelo implantado atende aos pisos obrigatórios
-de desempenho no holdout reservado durante o treinamento. Se o modelo for
-substituído por outro que não atinja qualquer um dos pisos, ou se houver
-divergência em relação ao holdout registrado nos metadados, o teste falha e a
-implantação deve ser interrompida.
+Estes testes verificam se o arquivo do conjunto de teste e os metadados em
+artifacts/ estão íntegros e coerentes entre si, além de checar se o modelo
+atinge os valores mínimos exigidos em acurácia, precisão, revocação e F1. Caso
+um novo modelo não alcance algum desses limites ou apresente divergência em
+relação aos metadados, o teste falha antes da implantação.
 
-Os pisos estabelecem margens operacionais abaixo das médias da validação
-cruzada de 10 partições (folgas de 0,045 em acurácia e precisão, 0,124 em
-revocação e 0,078 em F1, equivalentes a cerca de 0,03 a 0,06 abaixo dos valores
-observados no holdout), situando-se muito acima do classificador trivial
-(acurácia de 0,614). Entre os quatro algoritmos otimizados no estudo, apenas o
-SVM linear (F1 = 0,830) e a Árvore de Classificação podada (F1 = 0,821)
-atendem simultaneamente aos quatro requisitos, enquanto KNN e Naive Bayes são
-reprovados. A evasão é a classe positiva em todas as métricas.
+Os valores mínimos adotados deixam uma margem operacional abaixo das médias da
+validação cruzada de 10 partições (diferenças de 0,045 em acurácia e precisão,
+0,124 em revocação e 0,078 em F1, equivalentes a cerca de 0,03 a 0,06 abaixo do
+observado no conjunto de teste) e ficam bem acima do classificador majoritário
+(acurácia de 0,614). Entre os quatro algoritmos ajustados no notebook, apenas o
+SVM linear (F1 = 0,830) e a Árvore de Classificação podada (F1 = 0,821) atendem
+aos quatro critérios ao mesmo tempo, enquanto KNN e Naive Bayes são reprovados.
+A evasão é tratada como classe positiva em todas as métricas.
 """
 
 import hashlib

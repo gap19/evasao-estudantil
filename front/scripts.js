@@ -71,17 +71,29 @@ const FIELD_LABELS = {
 
 const form = document.getElementById("student-form");
 const submitButton = document.getElementById("submit-button");
+const submitLabel = submitButton.querySelector(".button__label");
 const modelStatus = document.getElementById("model-status");
 const modelData = document.getElementById("model-data");
+const presetButtons = Array.from(document.querySelectorAll("[data-example]"));
+
+const fieldApproved = document.getElementById("field-approved");
+const fieldGrade = document.getElementById("field-grade");
+const approvedErrorEl = document.getElementById("units_approved_1st_sem-error");
+const gradeErrorEl = document.getElementById("units_grade_1st_sem-error");
 
 const result = document.getElementById("result");
+const resultBadge = document.getElementById("result-badge");
 const resultPlaceholder = document.getElementById("result-placeholder");
 const resultContent = document.getElementById("result-content");
 const resultLabel = document.getElementById("result-label");
+const resultZone = document.getElementById("result-zone");
 const resultSummary = document.getElementById("result-summary");
 const resultStale = document.getElementById("result-stale");
 const resultError = document.getElementById("result-error");
+
 const scoreAxis = document.getElementById("score-axis");
+const scoreValue = document.getElementById("score-value");
+const scoreFill = document.getElementById("score-fill");
 const scoreMarker = document.getElementById("score-marker");
 const scoreCaption = document.getElementById("score-caption");
 const scoreFactors = document.getElementById("score-factors");
@@ -121,27 +133,38 @@ async function loadModelInfo() {
 }
 
 function renderModelInfo(info) {
+  const metrics = info.holdout_metrics;
   const values = {
     model_name: info.model_name,
     training_rows: `n = ${integerFormat.format(info.training_rows)}`,
     holdout_rows: `n = ${integerFormat.format(info.holdout_rows)}`,
-    accuracy: decimalFormat.format(info.holdout_metrics.accuracy),
-    precision: decimalFormat.format(info.holdout_metrics.precision),
-    recall: decimalFormat.format(info.holdout_metrics.recall),
-    f1: decimalFormat.format(info.holdout_metrics.f1),
+    accuracy: decimalFormat.format(metrics.accuracy),
+    precision: decimalFormat.format(metrics.precision),
+    recall: decimalFormat.format(metrics.recall),
+    f1: decimalFormat.format(metrics.f1),
   };
+
   modelData.querySelectorAll("[data-model]").forEach((cell) => {
     cell.textContent = values[cell.dataset.model];
   });
+
   modelStatus.hidden = true;
   modelData.hidden = false;
+
+  requestAnimationFrame(() => {
+    modelData.querySelectorAll("[data-meter]").forEach((bar) => {
+      const ratio = Number(metrics[bar.dataset.meter]) || 0;
+      const clamped = Math.max(0, Math.min(1, ratio));
+      bar.style.width = `${(clamped * 100).toFixed(1)}%`;
+    });
+  });
 }
 
 /* --------------------------------------------------------------------------
    Formulário
    -------------------------------------------------------------------------- */
 
-/** Lê o formulário e devolve os valores convertidos em números. */
+/** Lê o formulário e converte os valores em números. */
 function readForm() {
   const student = {};
   new FormData(form).forEach((value, name) => {
@@ -150,8 +173,16 @@ function readForm() {
   return student;
 }
 
-/** Preenche o formulário com um dos perfis de exemplo. */
-function fillForm(student) {
+function setActivePreset(activeKey) {
+  presetButtons.forEach((button) => {
+    const isActive = button.dataset.example === activeKey;
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+}
+
+/** Preenche o formulário com um dos perfis de referência. */
+function fillForm(key) {
+  const student = EXAMPLES[key];
   Object.entries(student).forEach(([name, value]) => {
     const field = form.elements[name];
     if (field instanceof RadioNodeList) {
@@ -160,6 +191,7 @@ function fillForm(student) {
       field.value = value;
     }
   });
+  setActivePreset(key);
   validateConsistency();
   resultError.hidden = true;
   if (resultContent.hidden) {
@@ -168,41 +200,55 @@ function fillForm(student) {
   markResultAsStale();
 }
 
+function setFieldFeedback(container, errorEl, input, message) {
+  input.setCustomValidity(message);
+  container.classList.toggle("is-invalid", Boolean(message));
+  errorEl.textContent = message;
+  errorEl.hidden = !message;
+}
+
 /**
- * Verifica as regras de consistência entre os campos do primeiro semestre e
- * registra as mensagens na validação nativa do navegador.
+ * Verifica a coerência entre os campos do primeiro semestre, atualiza o aviso
+ * exibido abaixo do campo e registra a mensagem na validação nativa do navegador.
  */
 function validateConsistency() {
-  const { units_enrolled_1st_sem, units_evaluations_1st_sem, units_approved_1st_sem, units_grade_1st_sem } =
-    form.elements;
+  const {
+    units_enrolled_1st_sem,
+    units_evaluations_1st_sem,
+    units_approved_1st_sem,
+    units_grade_1st_sem,
+  } = form.elements;
+
   const enrolled = units_enrolled_1st_sem.valueAsNumber;
   const evaluations = units_evaluations_1st_sem.valueAsNumber;
   const approved = units_approved_1st_sem.valueAsNumber;
   const grade = units_grade_1st_sem.valueAsNumber;
 
   let approvedMessage = "";
-  if (approved > enrolled) {
+  if (!Number.isNaN(approved) && !Number.isNaN(enrolled) && approved > enrolled) {
     approvedMessage = MESSAGES.approvedAboveEnrolled;
-  } else if (approved > evaluations) {
+  } else if (!Number.isNaN(approved) && !Number.isNaN(evaluations) && approved > evaluations) {
     approvedMessage = MESSAGES.approvedAboveEvaluations;
   }
 
   let gradeMessage = "";
-  if (approved === 0 && grade > 0) {
-    gradeMessage = MESSAGES.gradeWithoutApproval;
-  } else if (approved > 0 && grade < 9.5) {
-    gradeMessage = MESSAGES.approvalBelowMinimum;
+  if (!Number.isNaN(approved) && !Number.isNaN(grade)) {
+    if (approved === 0 && grade > 0) {
+      gradeMessage = MESSAGES.gradeWithoutApproval;
+    } else if (approved > 0 && grade < 9.5) {
+      gradeMessage = MESSAGES.approvalBelowMinimum;
+    }
   }
 
-  units_approved_1st_sem.setCustomValidity(approvedMessage);
-  units_grade_1st_sem.setCustomValidity(gradeMessage);
+  setFieldFeedback(fieldApproved, approvedErrorEl, units_approved_1st_sem, approvedMessage);
+  setFieldFeedback(fieldGrade, gradeErrorEl, units_grade_1st_sem, gradeMessage);
 }
 
 /* --------------------------------------------------------------------------
    Predição
    -------------------------------------------------------------------------- */
 
-/** Envia os dados do estudante à API e devolve a predição. */
+/** Envia os dados do estudante à API e retorna o resultado da predição. */
 async function requestPrediction(student) {
   let response;
   try {
@@ -225,8 +271,8 @@ async function requestPrediction(student) {
 }
 
 /**
- * Converte os erros de validação da API em uma mensagem legível. As regras de
- * consistência entre campos já vêm descritas em português pela API.
+ * Converte a resposta de erro de validação da API em uma mensagem legível.
+ * Os erros de consistência entre campos já vêm redigidos em português pela API.
  */
 function describeValidationErrors(errors) {
   if (!Array.isArray(errors) || errors.length === 0) {
@@ -248,6 +294,20 @@ function renderPrediction({ prediction, label, decision_score: score, top_factor
   result.classList.remove("is-stale");
   resultLabel.textContent = label;
   resultSummary.textContent = SUMMARIES[prediction];
+
+  if (score != null) {
+    const formattedScore = signedFormat.format(score).replace("-", "-");
+    resultBadge.textContent = `Escore ${formattedScore}`;
+    const insideMargin = Math.abs(score) <= 1;
+    resultZone.textContent = insideMargin
+      ? "Dentro da margem do classificador (-1 a +1)"
+      : "Fora da margem do classificador (-1 a +1)";
+    resultZone.hidden = false;
+  } else {
+    resultBadge.textContent = "Calculado";
+    resultZone.hidden = true;
+  }
+
   renderScoreAxis(score);
   renderFactors(factors);
 
@@ -257,7 +317,7 @@ function renderPrediction({ prediction, label, decision_score: score, top_factor
   resultContent.hidden = false;
 }
 
-/** Posiciona o marcador no eixo conforme o valor da função de decisão. */
+/** Posiciona o marcador e a barra no eixo conforme o valor da função de decisão. */
 function renderScoreAxis(score) {
   scoreAxis.hidden = score == null;
   if (score == null) {
@@ -265,24 +325,38 @@ function renderScoreAxis(score) {
   }
   const clamped = Math.max(-SCORE_AXIS_LIMIT, Math.min(SCORE_AXIS_LIMIT, score));
   const position = ((clamped + SCORE_AXIS_LIMIT) / (2 * SCORE_AXIS_LIMIT)) * 100;
+  const fillLeft = Math.min(50, position);
+  const fillWidth = Math.abs(position - 50);
+
+  scoreValue.textContent = signedFormat.format(score);
   scoreMarker.style.left = `${position}%`;
+  scoreFill.style.left = `${fillLeft}%`;
+  scoreFill.style.width = `${fillWidth}%`;
+
   scoreCaption.textContent =
-    `Função de decisão: ${signedFormat.format(score)}. O zero é a fronteira entre as classes; ` +
-    "na faixa de -1 a +1, a margem do classificador, a predição é menos segura.";
+    "O zero representa a fronteira entre as classes. Na faixa hachurada de -1 a +1, " +
+    "correspondente à margem do classificador, a decisão é mais próxima da fronteira.";
 }
 
-/** Lista os atributos que mais deslocaram o escore em relação ao perfil médio. */
+/** Lista os atributos que mais deslocaram o escore em relação ao perfil médio do treino. */
 function renderFactors(factors) {
   factorsList.replaceChildren();
   if (!Array.isArray(factors) || factors.length === 0) {
     scoreFactors.hidden = true;
     return;
   }
+
+  const maxAbs = Math.max(...factors.map((f) => Math.abs(f.contribution)), 0.01);
+
   factors.forEach(({ label, contribution, direction }) => {
     const item = document.createElement("li");
     item.className = "factors__item";
 
+    const row = document.createElement("div");
+    row.className = "factors__row";
+
     const name = document.createElement("span");
+    name.className = "factors__name";
     name.textContent = label;
 
     const delta = document.createElement("span");
@@ -290,15 +364,32 @@ function renderFactors(factors) {
     const targetLabel = direction === "dropout" ? "Evasão" : "Conclusão";
     delta.textContent = `${signedFormat.format(contribution)} (${targetLabel})`;
 
-    item.append(name, delta);
+    row.append(name, delta);
+
+    const track = document.createElement("div");
+    track.className = "factors__bar-track";
+    track.setAttribute("aria-hidden", "true");
+
+    const zero = document.createElement("span");
+    zero.className = "factors__bar-zero";
+
+    const fill = document.createElement("span");
+    fill.className = `factors__bar-fill factors__bar-fill--${direction}`;
+    const widthPct = Math.max(4, (Math.abs(contribution) / maxAbs) * 50);
+    fill.style.width = `${widthPct.toFixed(1)}%`;
+
+    track.append(zero, fill);
+    item.append(row, track);
     factorsList.appendChild(item);
   });
+
   scoreFactors.hidden = false;
 }
 
 function renderError(message) {
   delete result.dataset.class;
   result.classList.remove("is-stale");
+  resultBadge.textContent = "Erro";
   resultContent.hidden = true;
   resultPlaceholder.hidden = true;
   resultStale.hidden = true;
@@ -306,20 +397,23 @@ function renderError(message) {
   resultError.hidden = false;
 }
 
-/** Sinaliza que o resultado exibido não corresponde mais aos dados do formulário. */
+/** Indica que o resultado exibido já não corresponde aos dados atuais do formulário. */
 function markResultAsStale() {
   if (resultContent.hidden) {
     return;
   }
   result.classList.add("is-stale");
+  resultBadge.textContent = "Desatualizado";
   resultStale.hidden = false;
 }
 
 function clearResult() {
-  form.elements.units_approved_1st_sem.setCustomValidity("");
-  form.elements.units_grade_1st_sem.setCustomValidity("");
+  setActivePreset(null);
+  setFieldFeedback(fieldApproved, approvedErrorEl, form.elements.units_approved_1st_sem, "");
+  setFieldFeedback(fieldGrade, gradeErrorEl, form.elements.units_grade_1st_sem, "");
   delete result.dataset.class;
   result.classList.remove("is-stale");
+  resultBadge.textContent = "Aguardando envio";
   factorsList.replaceChildren();
   scoreFactors.hidden = true;
   resultStale.hidden = true;
@@ -336,16 +430,15 @@ async function handleSubmit(event) {
   }
 
   submitButton.disabled = true;
-  submitButton.textContent = "Calculando…";
+  submitLabel.textContent = "Calculando...";
   try {
     renderPrediction(await requestPrediction(readForm()));
-    // Em telas estreitas, o resultado fica abaixo do formulário
     result.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (error) {
     renderError(error.message);
   } finally {
     submitButton.disabled = false;
-    submitButton.textContent = "Calcular predição";
+    submitLabel.textContent = "Calcular predição";
   }
 }
 
@@ -356,6 +449,7 @@ async function handleSubmit(event) {
 form.addEventListener("submit", handleSubmit);
 form.addEventListener("reset", clearResult);
 form.addEventListener("input", () => {
+  setActivePreset(null);
   validateConsistency();
   resultError.hidden = true;
   if (resultContent.hidden) {
@@ -364,8 +458,8 @@ form.addEventListener("input", () => {
   markResultAsStale();
 });
 
-document.querySelectorAll("[data-example]").forEach((button) => {
-  button.addEventListener("click", () => fillForm(EXAMPLES[button.dataset.example]));
+presetButtons.forEach((button) => {
+  button.addEventListener("click", () => fillForm(button.dataset.example));
 });
 
 loadModelInfo();
