@@ -1,10 +1,10 @@
-"""Testes das rotas da API."""
+"""Testes dos endpoints da API."""
 
 import pytest
 
 
 def test_predict_returns_class_for_valid_student(client, valid_student):
-    """Dados válidos devem resultar em uma classe predita com o rótulo e fatores."""
+    """Payloads válidos devem resultar em uma classe predita com label e fatores."""
     response = client.post("/predict", json=valid_student)
 
     assert response.status_code == 200
@@ -35,7 +35,7 @@ def test_predict_distinguishes_contrasting_profiles(client, valid_student):
 
 
 def test_predict_accepts_integers_in_float_fields(client, valid_student):
-    """Inteiros JSON válidos em campos numéricos contínuos devem ser aceitos normalmente."""
+    """Inteiros JSON válidos em campos float devem ser aceitos normalmente."""
     payload = {
         **valid_student,
         "admission_grade": 140,
@@ -90,14 +90,14 @@ def test_predict_accepts_integers_in_float_fields(client, valid_student):
     ],
 )
 def test_predict_rejects_invalid_data(client, valid_student, changes):
-    """Entradas fora do domínio ou inconsistentes devem ser rejeitadas com status 422."""
+    """Inputs fora do domínio ou inconsistentes devem ser rejeitados com status 422."""
     response = client.post("/predict", json={**valid_student, **changes})
 
     assert response.status_code == 422
 
 
 def test_predict_rejects_missing_field(client, valid_student):
-    """A ausência de um atributo obrigatório deve ser rejeitada com status 422."""
+    """A ausência de um campo obrigatório no payload deve ser rejeitada com status 422."""
     del valid_student["debtor"]
 
     response = client.post("/predict", json=valid_student)
@@ -106,7 +106,7 @@ def test_predict_rejects_missing_field(client, valid_student):
 
 
 def test_model_info_reports_holdout_metrics(client):
-    """A rota de informações deve identificar o modelo e as suas métricas no teste."""
+    """O endpoint /model deve identificar o modelo e as suas métricas no holdout."""
     response = client.get("/model")
 
     assert response.status_code == 200

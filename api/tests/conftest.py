@@ -1,4 +1,4 @@
-"""Recursos compartilhados pelos testes."""
+"""Fixtures compartilhadas pelos testes."""
 
 import pytest
 
@@ -8,25 +8,25 @@ from ml import DropoutPredictor, load_holdout
 
 @pytest.fixture(scope="session")
 def predictor():
-    """Preditor criado a partir dos artefatos implantados no back-end."""
+    """Preditor instanciado a partir dos artefatos do modelo no back-end."""
     return DropoutPredictor.from_artifacts()
 
 
 @pytest.fixture(scope="session")
 def holdout(predictor):
-    """Atributos e alvo do conjunto de teste reservado no treinamento."""
+    """Features e target do conjunto de holdout reservado no treinamento."""
     return load_holdout(predictor.target)
 
 
 @pytest.fixture()
 def client():
-    """Cliente de teste da API."""
+    """Test client da API Flask."""
     return app.test_client()
 
 
 @pytest.fixture()
 def valid_student():
-    """Dados válidos de um estudante."""
+    """Payload válido de um estudante."""
     return {
         "age_at_enrollment": 19,
         "admission_grade": 140.0,

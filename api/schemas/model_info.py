@@ -1,10 +1,10 @@
-"""Esquema das informações do modelo em uso."""
+"""Schema das informações do modelo em uso."""
 
 from pydantic import BaseModel, Field
 
 
 class ModelInfoSchema(BaseModel):
-    """Identificação do modelo carregado e desempenho no conjunto de teste."""
+    """Identificação do modelo carregado e desempenho no conjunto de holdout."""
 
     model_name: str = Field(description="Algoritmo do modelo")
     training_rows: int = Field(description="Número de registros utilizados no treinamento")

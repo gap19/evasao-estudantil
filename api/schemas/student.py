@@ -1,14 +1,14 @@
-"""Esquema dos dados de entrada de um estudante."""
+"""Schema dos dados de entrada de um estudante."""
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_core import PydanticCustomError
 
 
 class StudentSchema(BaseModel):
-    """Atributos do estudante utilizados pelo modelo de classificação.
+    """Features do estudante utilizadas pelo modelo de classificação.
 
     Os intervalos admitidos refletem o domínio do ensino superior português e a
-    faixa de valores observada nos estudantes matriculados da base de treinamento.
+    faixa de valores observada nos estudantes matriculados do dataset de treino.
     """
 
     model_config = ConfigDict(

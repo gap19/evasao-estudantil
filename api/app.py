@@ -1,8 +1,8 @@
 """API de predição de evasão estudantil.
 
-Carrega o modelo de classificação exportado pelo notebook e expõe uma rota que
-recebe os dados de um estudante e devolve a classe predita. Nenhum dado
-recebido é armazenado.
+Carrega o modelo de classificação exportado pelo notebook e expõe um endpoint
+que recebe os dados de um estudante e devolve a classe predita. A aplicação é
+stateless: nenhum dado recebido é persistido.
 """
 
 from flask import redirect

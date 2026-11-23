@@ -13,11 +13,11 @@ from config import EXPECTED_MODEL_SHA256, METADATA_PATH, MODEL_PATH
 
 
 class ModelIntegrityError(RuntimeError):
-    """Indica que o arquivo do modelo difere do resumo criptográfico esperado."""
+    """Indica que o arquivo do modelo difere do hash SHA-256 esperado."""
 
 
 class DropoutPredictor:
-    """Encapsula o pipeline treinado e os metadados necessários à predição."""
+    """Encapsula o pipeline treinado e os metadados necessários à inferência."""
 
     def __init__(self, pipeline, metadata):
         self._pipeline = pipeline
@@ -33,9 +33,9 @@ class DropoutPredictor:
         metadata_path=METADATA_PATH,
         expected_sha256=EXPECTED_MODEL_SHA256,
     ):
-        """Cria o preditor a partir dos arquivos exportados pelo notebook.
+        """Cria o preditor a partir dos artefatos exportados pelo notebook.
 
-        O arquivo do modelo só é desserializado depois de conferido o seu resumo
+        O arquivo do modelo só é desserializado depois de conferido o seu hash
         SHA-256, pois arquivos joblib podem executar código ao serem carregados.
         """
         metadata = json.loads(Path(metadata_path).read_text(encoding="utf-8"))
@@ -43,7 +43,7 @@ class DropoutPredictor:
         digest = hashlib.sha256(Path(model_path).read_bytes()).hexdigest()
         if digest != reference_sha256:
             raise ModelIntegrityError(
-                f"O arquivo {Path(model_path).name} difere do resumo SHA-256 esperado."
+                f"O arquivo {Path(model_path).name} difere do hash SHA-256 esperado."
             )
 
         trained_version = metadata.get("sklearn_version")
@@ -62,10 +62,10 @@ class DropoutPredictor:
         return self._pipeline.predict(students[self.features])
 
     def decision_scores(self, students):
-        """Retorna o valor da função de decisão de cada linha, se o modelo a oferecer.
+        """Retorna o score da função de decisão de cada linha, se o modelo a oferecer.
 
         Valores positivos indicam a classe de evasão. Modelos sem função de
-        decisão (KNN, árvore e Naive Bayes) resultam em None.
+        decisão (KNN, Decision Tree e Naive Bayes) resultam em None.
         """
         if not hasattr(self._pipeline, "decision_function"):
             return None
@@ -74,7 +74,7 @@ class DropoutPredictor:
     def predict_student(self, student):
         """Prediz a classe de um único estudante descrito por um dicionário.
 
-        Retorna o código da classe, o seu rótulo e o valor da função de decisão.
+        Retorna o código da classe, o seu label e o score da função de decisão.
         """
         frame = pd.DataFrame([student])
         prediction = int(self.predict(frame)[0])
@@ -83,10 +83,10 @@ class DropoutPredictor:
         return prediction, self.class_labels[prediction], score
 
     def explain_student(self, student, top_n=3):
-        """Retorna os atributos que mais deslocaram o escore em relação à média do treino.
+        """Retorna as features que mais deslocaram o score em relação à média do treino.
 
         Calcula a decomposição aditiva exata para classificadores lineares com função
-        de decisão; devolve lista vazia quando o modelo implantado não é linear.
+        de decisão; devolve lista vazia quando o modelo carregado não é linear.
         """
         estimator = self._pipeline[-1] if hasattr(self._pipeline, "__getitem__") else None
         feature_means = self.metadata.get("feature_means")

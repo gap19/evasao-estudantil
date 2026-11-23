@@ -1,11 +1,11 @@
 /* ==========================================================================
    Predição de evasão no ensino superior
-   Folha de estilos da interface web: tons minerais sóbrios, linhas finas,
+   Stylesheet da interface web: tons minerais sóbrios, linhas finas,
    tipografia limpa e representação gráfica direta dos resultados do modelo.
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   Variáveis de tema
+   Design tokens e variáveis de tema (custom properties)
    -------------------------------------------------------------------------- */
 :root {
   --paper: #f3f0e8;
@@ -440,7 +440,7 @@ h1 {
   color: var(--error);
 }
 
-/* Controle segmentado refinado */
+/* Segmented control */
 .segmented {
   position: relative;
   display: grid;
@@ -611,7 +611,7 @@ h1 {
   color: var(--muted);
 }
 
-/* Estado em repouso: régua calibrada */
+/* Empty state: régua calibrada */
 .plate__empty {
   padding: 1.75rem 0 0.75rem;
 }
@@ -757,7 +757,7 @@ h1 {
   opacity: 0.7;
 }
 
-/* Vetor preenchido a partir de zero até o escore */
+/* Barra preenchida a partir de zero até o score */
 .axis__fill {
   position: absolute;
   bottom: 0;
@@ -975,7 +975,7 @@ h1 {
 }
 
 /* --------------------------------------------------------------------------
-   Colofão / Rodapé
+   Rodapé (footer)
    -------------------------------------------------------------------------- */
 .colophon {
   display: flex;
@@ -995,7 +995,7 @@ h1 {
 }
 
 /* --------------------------------------------------------------------------
-   Preferência por movimento reduzido
+   Acessibilidade: prefers-reduced-motion
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   *,

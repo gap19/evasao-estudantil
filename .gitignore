@@ -1,18 +1,18 @@
-# Ambientes virtuais
+# Ambientes virtuais (venv)
 .venv/
 venv/
 
-# Arquivos gerados pelo Python e pelas ferramentas de teste
+# Bytecode do Python e cache do PyTest
 __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Arquivos gerados pelo Jupyter e pela execução local do notebook
+# Checkpoints do Jupyter e artefatos gerados na execução local do notebook
 .ipynb_checkpoints/
 /artifacts/
 /notebook/artifacts/
 
-# Configurações locais e de editores
+# Variáveis de ambiente (.env) e configurações locais de IDEs/sistema
 .env
 .idea/
 .vscode/

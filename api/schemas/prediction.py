@@ -1,4 +1,4 @@
-"""Esquema do resultado de uma predição."""
+"""Schema do resultado de uma predição."""
 
 from typing import Literal, Optional
 
@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 
 class FactorContributionSchema(BaseModel):
-    """Contribuição individual de um atributo para a função de decisão."""
+    """Contribuição individual de uma feature para a função de decisão."""
 
     feature: str = Field(description="Identificador interno do atributo")
     label: str = Field(description="Rótulo do atributo em português")

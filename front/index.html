@@ -26,7 +26,7 @@
         </p>
       </div>
 
-      <!-- Ficha técnica do modelo, preenchida pela rota /model -->
+      <!-- Ficha técnica do modelo, preenchida pelo endpoint /model -->
       <section class="spec-strip" aria-label="Ficha do modelo em uso">
         <p class="spec-strip__status" id="model-status" role="status">Consultando a API...</p>
         <div class="spec-strip__grid" id="model-data" hidden>
@@ -215,7 +215,7 @@
         </div>
 
         <div class="plate__body" aria-live="polite">
-          <!-- Estado inicial enquanto nenhum perfil foi enviado -->
+          <!-- Empty state exibido enquanto nenhum perfil foi enviado -->
           <div class="plate__empty" id="result-placeholder">
             <div class="idle-ruler" aria-hidden="true">
               <div class="idle-ruler__track">
@@ -272,7 +272,7 @@
               <figcaption id="score-caption"></figcaption>
             </figure>
 
-            <!-- Decomposição aditiva das contribuições por atributo -->
+            <!-- Decomposição aditiva das contribuições por feature -->
             <div class="factors" id="score-factors" hidden>
               <div class="factors__head">
                 <p class="factors__title">Principais contribuições no escore</p>

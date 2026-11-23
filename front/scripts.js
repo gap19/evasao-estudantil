@@ -66,7 +66,7 @@ const FIELD_LABELS = {
 };
 
 /* --------------------------------------------------------------------------
-   Elementos da página
+   Elementos do DOM
    -------------------------------------------------------------------------- */
 
 const form = document.getElementById("student-form");
@@ -118,7 +118,7 @@ const signedFormat = new Intl.NumberFormat("pt-BR", {
    Ficha do modelo
    -------------------------------------------------------------------------- */
 
-/** Consulta a rota /model e preenche a ficha do modelo no cabeçalho. */
+/** Consulta o endpoint /model e preenche a ficha do modelo no cabeçalho. */
 async function loadModelInfo() {
   try {
     const response = await fetch(`${API_URL}/model`);
@@ -180,7 +180,7 @@ function setActivePreset(activeKey) {
   });
 }
 
-/** Preenche o formulário com um dos perfis de referência. */
+/** Preenche o formulário com um dos presets de referência. */
 function fillForm(key) {
   const student = EXAMPLES[key];
   Object.entries(student).forEach(([name, value]) => {
@@ -271,7 +271,7 @@ async function requestPrediction(student) {
 }
 
 /**
- * Converte a resposta de erro de validação da API em uma mensagem legível.
+ * Converte o payload de erro de validação da API em uma mensagem legível.
  * Os erros de consistência entre campos já vêm redigidos em português pela API.
  */
 function describeValidationErrors(errors) {
@@ -338,7 +338,7 @@ function renderScoreAxis(score) {
     "correspondente à margem do classificador, a decisão é mais próxima da fronteira.";
 }
 
-/** Lista os atributos que mais deslocaram o escore em relação ao perfil médio do treino. */
+/** Lista as features que mais deslocaram o score em relação ao perfil médio do treino. */
 function renderFactors(factors) {
   factorsList.replaceChildren();
   if (!Array.isArray(factors) || factors.length === 0) {
@@ -397,7 +397,7 @@ function renderError(message) {
   resultError.hidden = false;
 }
 
-/** Indica que o resultado exibido já não corresponde aos dados atuais do formulário. */
+/** Indica que o resultado exibido ficou stale (desatualizado) em relação ao formulário. */
 function markResultAsStale() {
   if (resultContent.hidden) {
     return;
@@ -443,7 +443,7 @@ async function handleSubmit(event) {
 }
 
 /* --------------------------------------------------------------------------
-   Eventos
+   Event listeners
    -------------------------------------------------------------------------- */
 
 form.addEventListener("submit", handleSubmit);
