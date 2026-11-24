@@ -26,7 +26,7 @@ O repositório está organizado em três frentes:
 | `api/schemas/` | Schemas de entrada e saída e regras de validação |
 | `api/artifacts/` | Modelo exportado, metadados e conjunto de *holdout* |
 | `api/tests/` | Suíte de testes automatizados com PyTest |
-| `front/` | Interface web (`index.html`, `styles.css`, `scripts.js`) |
+| `front/` | Interface web (`index.html`, `styles.css`, `scripts.js` e `favicon.svg`) |
 
 ## Notebook
 

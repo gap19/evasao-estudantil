@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Ícone da aplicação: metade da conclusão (esquerda) e metade da evasão (direita),
+       nas mesmas cores do resultado e na mesma ordem do eixo da função de decisão -->
+  <style>
+    .completion { fill: #1b5e63; }
+    .dropout { fill: #b5452d; }
+    @media (prefers-color-scheme: dark) {
+      .completion { fill: #5eb2b8; }
+      .dropout { fill: #df775d; }
+    }
+  </style>
+  <path class="completion" d="M16 1 A15 15 0 0 0 16 31 Z"/>
+  <path class="dropout" d="M16 1 A15 15 0 0 1 16 31 Z"/>
+</svg>
