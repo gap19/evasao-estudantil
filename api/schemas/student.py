@@ -3,6 +3,9 @@
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_core import PydanticCustomError
 
+# Menor média que arredonda para 10, nota mínima de aprovação na escala portuguesa
+MIN_PASSING_GRADE = 9.5
+
 
 class StudentSchema(BaseModel):
     """Features do estudante utilizadas pelo modelo de classificação.
@@ -50,7 +53,10 @@ class StudentSchema(BaseModel):
         strict=True, ge=0, le=1, description="Bolsista: 1 para sim, 0 para não"
     )
     debtor: int = Field(
-        strict=True, ge=0, le=1, description="Possui dívidas com a instituição: 1 para sim, 0 para não"
+        strict=True,
+        ge=0,
+        le=1,
+        description="Possui dívidas com a instituição: 1 para sim, 0 para não",
     )
     tuition_fees_up_to_date: int = Field(
         strict=True, ge=0, le=1, description="Mensalidades em dia: 1 para sim, 0 para não"
@@ -93,9 +99,10 @@ class StudentSchema(BaseModel):
                 "inconsistent_grade",
                 "A média das notas deve ser zero quando não há unidades aprovadas.",
             )
-        if self.units_approved_1st_sem > 0 and self.units_grade_1st_sem < 9.5:
+        if self.units_approved_1st_sem > 0 and self.units_grade_1st_sem < MIN_PASSING_GRADE:
             raise PydanticCustomError(
                 "inconsistent_grade",
-                "Quando há unidades aprovadas, a média das notas deve ser de ao menos 9,5 na escala de 0 a 20.",
+                "Quando há unidades aprovadas, a média das notas deve ser de ao menos 9,5 "
+                "na escala de 0 a 20.",
             )
         return self

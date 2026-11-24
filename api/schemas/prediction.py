@@ -1,6 +1,6 @@
 """Schema do resultado de uma predição."""
 
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -28,7 +28,7 @@ class PredictionSchema(BaseModel):
         description="Código da classe: 1 para evasão, 0 para conclusão"
     )
     label: str = Field(description="Rótulo da classe predita")
-    decision_score: Optional[float] = Field(
+    decision_score: float | None = Field(
         default=None,
         description=(
             "Valor da função de decisão do modelo; positivo indica evasão. "

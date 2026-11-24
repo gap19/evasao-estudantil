@@ -45,6 +45,7 @@ const SUMMARIES = {
 
 const MESSAGES = {
   apiUnavailable: `API indisponível. Inicie o back-end em ${API_URL}.`,
+  modelInfoInvalid: "A API respondeu, mas a ficha do modelo não pôde ser exibida.",
   rejected: "A API rejeitou os dados informados. Verifique os campos e tente novamente.",
   approvedAboveEnrolled: "As unidades aprovadas não podem exceder as unidades matriculadas.",
   approvedAboveEvaluations: "As unidades aprovadas não podem exceder as avaliações realizadas.",
@@ -64,6 +65,9 @@ const FIELD_LABELS = {
   units_approved_1st_sem: "Unidades aprovadas",
   units_grade_1st_sem: "Média das notas",
 };
+
+// Preferência do sistema por menos animações, respeitada na rolagem até o resultado
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /* --------------------------------------------------------------------------
    Elementos do DOM
@@ -100,6 +104,14 @@ const scoreFactors = document.getElementById("score-factors");
 const factorsList = document.getElementById("factors-list");
 
 /* --------------------------------------------------------------------------
+   Estado
+   -------------------------------------------------------------------------- */
+
+// Revisão dos dados do formulário: muda a cada edição, preset ou limpeza, o que
+// permite descartar respostas que cheguem depois de os dados terem sido alterados
+let formRevision = 0;
+
+/* --------------------------------------------------------------------------
    Formatação
    -------------------------------------------------------------------------- */
 
@@ -120,16 +132,30 @@ const signedFormat = new Intl.NumberFormat("pt-BR", {
 
 /** Consulta o endpoint /model e preenche a ficha do modelo no cabeçalho. */
 async function loadModelInfo() {
+  let response;
   try {
-    const response = await fetch(`${API_URL}/model`);
-    if (!response.ok) {
-      throw new Error(`Resposta inesperada: ${response.status}`);
-    }
+    response = await fetch(`${API_URL}/model`);
+  } catch (error) {
+    showModelStatus(MESSAGES.apiUnavailable);
+    return;
+  }
+
+  if (!response.ok) {
+    showModelStatus(`A API respondeu com o código ${response.status} ao consultar o modelo.`);
+    return;
+  }
+  try {
     renderModelInfo(await response.json());
   } catch (error) {
-    modelStatus.textContent = MESSAGES.apiUnavailable;
-    modelStatus.classList.add("is-error");
+    showModelStatus(MESSAGES.modelInfoInvalid);
   }
+}
+
+function showModelStatus(message) {
+  modelStatus.textContent = message;
+  modelStatus.classList.add("is-error");
+  modelStatus.hidden = false;
+  modelData.hidden = true;
 }
 
 function renderModelInfo(info) {
@@ -148,6 +174,7 @@ function renderModelInfo(info) {
     cell.textContent = values[cell.dataset.model];
   });
 
+  modelStatus.classList.remove("is-error");
   modelStatus.hidden = true;
   modelData.hidden = false;
 
@@ -182,8 +209,7 @@ function setActivePreset(activeKey) {
 
 /** Preenche o formulário com um dos presets de referência. */
 function fillForm(key) {
-  const student = EXAMPLES[key];
-  Object.entries(student).forEach(([name, value]) => {
+  Object.entries(EXAMPLES[key]).forEach(([name, value]) => {
     const field = form.elements[name];
     if (field instanceof RadioNodeList) {
       field.value = String(value);
@@ -192,12 +218,22 @@ function fillForm(key) {
     }
   });
   setActivePreset(key);
+  handleFormChange();
+}
+
+/**
+ * Registra uma alteração nos dados do formulário: revalida a consistência entre
+ * os campos e marca o resultado exibido como desatualizado ou, se não houver
+ * resultado, devolve o painel ao estado inicial.
+ */
+function handleFormChange() {
+  formRevision += 1;
   validateConsistency();
-  resultError.hidden = true;
   if (resultContent.hidden) {
-    resultPlaceholder.hidden = false;
+    showIdleState();
+  } else {
+    markResultAsStale();
   }
-  markResultAsStale();
 }
 
 function setFieldFeedback(container, errorEl, input, message) {
@@ -296,8 +332,7 @@ function renderPrediction({ prediction, label, decision_score: score, top_factor
   resultSummary.textContent = SUMMARIES[prediction];
 
   if (score != null) {
-    const formattedScore = signedFormat.format(score).replace("-", "-");
-    resultBadge.textContent = `Escore ${formattedScore}`;
+    resultBadge.textContent = `Escore ${signedFormat.format(score)}`;
     const insideMargin = Math.abs(score) <= 1;
     resultZone.textContent = insideMargin
       ? "Dentro da margem do classificador (-1 a +1)"
@@ -397,20 +432,8 @@ function renderError(message) {
   resultError.hidden = false;
 }
 
-/** Indica que o resultado exibido ficou stale (desatualizado) em relação ao formulário. */
-function markResultAsStale() {
-  if (resultContent.hidden) {
-    return;
-  }
-  result.classList.add("is-stale");
-  resultBadge.textContent = "Desatualizado";
-  resultStale.hidden = false;
-}
-
-function clearResult() {
-  setActivePreset(null);
-  setFieldFeedback(fieldApproved, approvedErrorEl, form.elements.units_approved_1st_sem, "");
-  setFieldFeedback(fieldGrade, gradeErrorEl, form.elements.units_grade_1st_sem, "");
+/** Devolve o painel de resultado ao estado inicial, sem predição nem erro. */
+function showIdleState() {
   delete result.dataset.class;
   result.classList.remove("is-stale");
   resultBadge.textContent = "Aguardando envio";
@@ -422,6 +445,24 @@ function clearResult() {
   resultPlaceholder.hidden = false;
 }
 
+/** Indica que o resultado exibido ficou stale (desatualizado) em relação ao formulário. */
+function markResultAsStale() {
+  if (resultContent.hidden) {
+    return;
+  }
+  result.classList.add("is-stale");
+  resultBadge.textContent = "Desatualizado";
+  resultStale.hidden = false;
+}
+
+function clearResult() {
+  formRevision += 1;
+  setActivePreset(null);
+  setFieldFeedback(fieldApproved, approvedErrorEl, form.elements.units_approved_1st_sem, "");
+  setFieldFeedback(fieldGrade, gradeErrorEl, form.elements.units_grade_1st_sem, "");
+  showIdleState();
+}
+
 async function handleSubmit(event) {
   event.preventDefault();
   validateConsistency();
@@ -429,13 +470,24 @@ async function handleSubmit(event) {
     return;
   }
 
+  const revision = formRevision;
   submitButton.disabled = true;
   submitLabel.textContent = "Calculando...";
   try {
-    renderPrediction(await requestPrediction(readForm()));
-    result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const prediction = await requestPrediction(readForm());
+    // Uma resposta que chega depois de o formulário ter sido alterado é descartada
+    if (revision !== formRevision) {
+      return;
+    }
+    renderPrediction(prediction);
+    if (modelData.hidden) {
+      loadModelInfo();
+    }
+    result.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest" });
   } catch (error) {
-    renderError(error.message);
+    if (revision === formRevision) {
+      renderError(error.message);
+    }
   } finally {
     submitButton.disabled = false;
     submitLabel.textContent = "Calcular predição";
@@ -450,12 +502,7 @@ form.addEventListener("submit", handleSubmit);
 form.addEventListener("reset", clearResult);
 form.addEventListener("input", () => {
   setActivePreset(null);
-  validateConsistency();
-  resultError.hidden = true;
-  if (resultContent.hidden) {
-    resultPlaceholder.hidden = false;
-  }
-  markResultAsStale();
+  handleFormChange();
 });
 
 presetButtons.forEach((button) => {

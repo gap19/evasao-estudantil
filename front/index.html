@@ -48,23 +48,31 @@
           <dl class="spec-group spec-group--metrics">
             <div class="spec-item spec-item--metric">
               <dt>Acurácia</dt>
-              <dd data-model="accuracy"></dd>
-              <span class="spec-meter" aria-hidden="true"><span data-meter="accuracy"></span></span>
+              <dd>
+                <span data-model="accuracy"></span>
+                <span class="spec-meter" aria-hidden="true"><span data-meter="accuracy"></span></span>
+              </dd>
             </div>
             <div class="spec-item spec-item--metric">
               <dt>Precisão</dt>
-              <dd data-model="precision"></dd>
-              <span class="spec-meter" aria-hidden="true"><span data-meter="precision"></span></span>
+              <dd>
+                <span data-model="precision"></span>
+                <span class="spec-meter" aria-hidden="true"><span data-meter="precision"></span></span>
+              </dd>
             </div>
             <div class="spec-item spec-item--metric">
               <dt>Revocação</dt>
-              <dd data-model="recall"></dd>
-              <span class="spec-meter" aria-hidden="true"><span data-meter="recall"></span></span>
+              <dd>
+                <span data-model="recall"></span>
+                <span class="spec-meter" aria-hidden="true"><span data-meter="recall"></span></span>
+              </dd>
             </div>
             <div class="spec-item spec-item--metric">
               <dt>F1</dt>
-              <dd data-model="f1"></dd>
-              <span class="spec-meter" aria-hidden="true"><span data-meter="f1"></span></span>
+              <dd>
+                <span data-model="f1"></span>
+                <span class="spec-meter" aria-hidden="true"><span data-meter="f1"></span></span>
+              </dd>
             </div>
           </dl>
         </div>
@@ -88,10 +96,10 @@
           </div>
         </div>
 
-        <fieldset class="chapter">
+        <fieldset class="chapter" aria-labelledby="chapter-admission" aria-describedby="chapter-admission-desc">
           <div class="chapter__aside">
-            <legend>Ingresso</legend>
-            <p class="chapter__desc">Idade na matrícula e notas de acesso ao curso.</p>
+            <h2 class="chapter__title" id="chapter-admission">Ingresso</h2>
+            <p class="chapter__desc" id="chapter-admission-desc">Idade na matrícula e notas de acesso ao curso.</p>
           </div>
           <div class="chapter__fields">
             <div class="field">
@@ -121,10 +129,10 @@
           </div>
         </fieldset>
 
-        <fieldset class="chapter">
+        <fieldset class="chapter" aria-labelledby="chapter-financial" aria-describedby="chapter-financial-desc">
           <div class="chapter__aside">
-            <legend>Situação financeira</legend>
-            <p class="chapter__desc">Bolsa de estudos e adimplência na instituição.</p>
+            <h2 class="chapter__title" id="chapter-financial">Situação financeira</h2>
+            <p class="chapter__desc" id="chapter-financial-desc">Bolsa de estudos e adimplência na instituição.</p>
           </div>
           <div class="chapter__fields">
             <div class="field">
@@ -157,10 +165,10 @@
           </div>
         </fieldset>
 
-        <fieldset class="chapter">
+        <fieldset class="chapter" aria-labelledby="chapter-semester" aria-describedby="chapter-semester-desc">
           <div class="chapter__aside">
-            <legend>Primeiro semestre</legend>
-            <p class="chapter__desc">Disciplinas cursadas, avaliações e notas obtidas.</p>
+            <h2 class="chapter__title" id="chapter-semester">Primeiro semestre</h2>
+            <p class="chapter__desc" id="chapter-semester-desc">Disciplinas cursadas, avaliações e notas obtidas.</p>
           </div>
           <div class="chapter__fields chapter__fields--two">
             <div class="field">

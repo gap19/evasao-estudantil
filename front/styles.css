@@ -225,7 +225,7 @@ h1 {
   display: block;
   width: 100%;
   height: 2px;
-  margin-top: 0.25rem;
+  margin-top: 0.45rem;
   background: var(--rule-subtle);
   overflow: hidden;
 }
@@ -345,9 +345,7 @@ h1 {
   padding-top: 0.125rem;
 }
 
-.chapter legend {
-  display: block;
-  padding: 0;
+.chapter__title {
   font-family: var(--display);
   font-size: 1.0625rem;
   font-weight: 600;
@@ -422,7 +420,9 @@ h1 {
 }
 
 .field.is-invalid input[type="number"]:focus-visible {
-  box-shadow: 0 0 0 3px var(--error-bg);
+  box-shadow: none;
+  outline: 2px solid var(--error);
+  outline-offset: 2px;
 }
 
 .hint {
@@ -474,19 +474,31 @@ h1 {
   transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
+/* O hover é mais discreto que a seleção, para não confundir as duas opções */
 .segmented label:hover {
-  color: var(--ink);
+  color: var(--ink-soft);
 }
 
+/* Contorno interno no tom de maior contraste marca a opção escolhida nos dois temas */
 .segmented input:checked + label {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 1px 2px rgba(23, 26, 28, 0.12);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--rule-strong), 0 1px 2px rgba(23, 26, 28, 0.12);
 }
 
 .segmented input:focus-visible + label {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
+}
+
+/* Modo de alto contraste (forced colors): seleção com as cores de destaque do sistema */
+@media (forced-colors: active) {
+  .segmented input:checked + label {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 /* Ações do formulário */

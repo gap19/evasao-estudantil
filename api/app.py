@@ -5,12 +5,14 @@ que recebe os dados de um estudante e devolve a classe predita. A aplicação é
 stateless: nenhum dado recebido é persistido.
 """
 
-from flask import redirect
+from http import HTTPStatus
+
+from flask import jsonify, make_response, redirect
 from flask_cors import CORS
 from flask_openapi3 import Info, OpenAPI, Tag
 
 from ml import DropoutPredictor
-from schemas import ModelInfoSchema, PredictionSchema, StudentSchema
+from schemas import ModelInfoSchema, PredictionSchema, StudentSchema, ValidationErrorSchema
 
 info = Info(
     title="API de Predição de Evasão Estudantil",
@@ -20,7 +22,20 @@ info = Info(
         "se um estudante de graduação tende a evadir ou a concluir o curso."
     ),
 )
-app = OpenAPI(__name__, info=info)
+
+
+def validation_error_response(error):
+    """Descreve os erros de validação sem devolver os valores recebidos na requisição."""
+    details = error.errors(include_url=False, include_context=False, include_input=False)
+    return make_response(jsonify(details), HTTPStatus.UNPROCESSABLE_ENTITY)
+
+
+app = OpenAPI(
+    __name__,
+    info=info,
+    validation_error_model=ValidationErrorSchema,
+    validation_error_callback=validation_error_response,
+)
 
 # O front-end é aberto como arquivo local, em origem distinta da API. A liberação
 # vale para a demonstração local; em produção, as origens devem ser restringidas.

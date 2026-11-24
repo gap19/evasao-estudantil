@@ -1,0 +1,5 @@
+# Artefatos conferidos por hash SHA-256 e a cópia fiel do dataset original não
+# devem ter as quebras de linha convertidas pelo Git (por exemplo, com a opção
+# core.autocrlf ativa no Windows)
+api/artifacts/** -text
+data/*.csv -text

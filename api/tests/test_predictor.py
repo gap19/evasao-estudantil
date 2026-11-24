@@ -1,5 +1,6 @@
 """Testes da carga do modelo e da predição."""
 
+import hashlib
 import json
 import shutil
 
@@ -8,6 +9,17 @@ import pytest
 
 from config import METADATA_PATH, MODEL_PATH
 from ml import DropoutPredictor, ModelIntegrityError
+
+PINNED_SHA256_VARIABLE = "EXPECTED_MODEL_SHA256"
+
+
+def write_metadata(directory, **changes):
+    """Grava uma cópia dos metadados com as alterações indicadas e devolve o seu caminho."""
+    metadata = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+    metadata.update(changes)
+    path = directory / METADATA_PATH.name
+    path.write_text(json.dumps(metadata), encoding="utf-8")
+    return path
 
 
 def test_predictions_are_known_classes(predictor, holdout):
@@ -29,14 +41,16 @@ def test_prediction_ignores_column_order(predictor, valid_student):
 
 
 def test_explain_student_matches_additive_decomposition(predictor, valid_student):
-    """Para modelos lineares, a soma de todas as contribuições iguala o desvio em relação à média."""
-    all_factors = predictor.explain_student(valid_student, top_n=len(predictor.features))
-    if not all_factors:
-        pytest.skip("O modelo carregado não é linear ou não expõe médias de referência.")
+    """No modelo linear, a soma das contribuições deve igualar o desvio em relação à média."""
+    if predictor.metadata["hyperparameters"].get("kernel") != "linear":
+        pytest.skip("A decomposição aditiva se aplica apenas ao SVM com kernel linear.")
 
+    all_factors = predictor.explain_student(valid_student, top_n=len(predictor.features))
     _, _, student_score = predictor.predict_student(valid_student)
     _, _, mean_score = predictor.predict_student(predictor.metadata["feature_means"])
     total_contribution = sum(item["contribution"] for item in all_factors)
+
+    assert all_factors
     assert total_contribution == pytest.approx(student_score - mean_score, abs=1e-3)
 
 
@@ -51,18 +65,62 @@ def test_tampered_model_is_rejected(tmp_path):
         DropoutPredictor.from_artifacts(model_path=tampered_model, metadata_path=METADATA_PATH)
 
 
-def test_mismatched_pinned_hash_is_rejected():
-    """Um hash SHA-256 fixado externamente que divirja do arquivo deve bloquear a carga."""
+def test_pinned_hash_from_environment_is_normalized(monkeypatch):
+    """O hash fixado por variável de ambiente deve aceitar maiúsculas e espaços nas bordas."""
+    digest = hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()
+    monkeypatch.setenv(PINNED_SHA256_VARIABLE, f" {digest.upper()}\n")
+
+    assert DropoutPredictor.from_artifacts().features
+
+
+def test_mismatched_pinned_hash_is_rejected(monkeypatch):
+    """Um hash fixado por variável de ambiente que divirja do arquivo deve bloquear a carga."""
+    monkeypatch.setenv(PINNED_SHA256_VARIABLE, "0" * 64)
+
     with pytest.raises(ModelIntegrityError):
-        DropoutPredictor.from_artifacts(expected_sha256="0" * 64)
+        DropoutPredictor.from_artifacts()
+
+
+@pytest.mark.parametrize(
+    "pinned_value",
+    ["", "abc123", f"{'0' * 64}  dropout_model.joblib"],
+    ids=["valor vazio", "hash incompleto", "saída do sha256sum"],
+)
+def test_malformed_pinned_hash_is_rejected(monkeypatch, pinned_value):
+    """Um hash fixado em formato inválido deve impedir a carga em vez de ser ignorado."""
+    monkeypatch.setenv(PINNED_SHA256_VARIABLE, pinned_value)
+
+    with pytest.raises(ValueError, match="64 caracteres"):
+        DropoutPredictor.from_artifacts()
+
+
+def test_stale_metadata_is_rejected_with_pinned_hash(tmp_path):
+    """Mesmo com o hash fixado, metadados de outro artefato devem bloquear a carga."""
+    digest = hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()
+    stale_metadata = write_metadata(tmp_path, model_sha256="f" * 64)
+
+    with pytest.raises(ModelIntegrityError):
+        DropoutPredictor.from_artifacts(metadata_path=stale_metadata, expected_sha256=digest)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"class_labels": {"0": "Conclusão", "2": "Evasão"}},
+        {"features": ["age_at_enrollment", "admission_grade"]},
+        {"feature_means": {"age_at_enrollment": 23.5}},
+    ],
+    ids=["classes divergentes", "features divergentes", "médias incompletas"],
+)
+def test_inconsistent_metadata_is_rejected(tmp_path, changes):
+    """Metadados incoerentes com o pipeline carregado devem bloquear a carga."""
+    with pytest.raises(ModelIntegrityError):
+        DropoutPredictor.from_artifacts(metadata_path=write_metadata(tmp_path, **changes))
 
 
 def test_sklearn_version_mismatch_emits_warning(tmp_path):
     """Uma divergência na versão do Scikit-Learn deve emitir warning na carga."""
-    metadata = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
-    metadata["sklearn_version"] = "0.0.0"
-    custom_metadata = tmp_path / METADATA_PATH.name
-    custom_metadata.write_text(json.dumps(metadata), encoding="utf-8")
+    custom_metadata = write_metadata(tmp_path, sklearn_version="0.0.0")
 
     with pytest.warns(UserWarning, match="Scikit-Learn"):
         DropoutPredictor.from_artifacts(model_path=MODEL_PATH, metadata_path=custom_metadata)

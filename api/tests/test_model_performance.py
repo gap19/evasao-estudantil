@@ -1,10 +1,11 @@
 """Testes de desempenho e integridade do modelo.
 
-Estes testes verificam se o arquivo de holdout e os metadados em artifacts/
-estão íntegros e coerentes entre si, além de checar se o modelo atinge os
-thresholds mínimos exigidos em acurácia, precisão, recall e F1-score. Caso um
-novo modelo não alcance algum desses limites ou apresente divergência em
-relação aos metadados, o teste falha antes do deploy.
+Estes testes verificam se o arquivo de holdout em artifacts/ é o conjunto de
+referência fixado nesta suíte e se os metadados são coerentes com ele, além de
+checar se o modelo atinge os thresholds mínimos exigidos em acurácia, precisão,
+recall e F1-score. Caso um novo modelo não alcance algum desses limites, venha
+acompanhado de outro conjunto de teste ou apresente divergência em relação aos
+metadados, o teste falha antes do deploy.
 
 Os valores mínimos adotados deixam uma margem operacional abaixo das médias da
 validação cruzada de 10 folds (diferenças de 0,045 em acurácia e precisão,
@@ -33,6 +34,11 @@ PERFORMANCE_THRESHOLDS = {
 # Tamanho mínimo do conjunto de holdout para que as métricas sejam confiáveis
 MIN_HOLDOUT_ROWS = 500
 
+# Hash SHA-256 do holdout de referência, fixado na própria suíte para que um modelo
+# substituto seja sempre avaliado no mesmo conjunto de teste, ainda que o arquivo de
+# holdout e os metadados também tenham sido trocados
+REFERENCE_HOLDOUT_SHA256 = "c98551e5ac48684ff0e30ff055b2cb17da3fc5bd60c3f8b961f0e67dcba5baa8"
+
 
 @pytest.fixture(scope="module")
 def metrics(predictor, holdout):
@@ -49,11 +55,12 @@ def test_holdout_is_representative(predictor, holdout):
     assert set(target.unique()) == {0, 1}
 
 
-def test_holdout_matches_metadata_integrity(predictor, holdout):
-    """O arquivo de holdout deve corresponder ao hash SHA-256 e à contagem dos metadados."""
+def test_holdout_matches_reference(predictor, holdout):
+    """O holdout deve ser o conjunto de referência, e os metadados devem descrevê-lo."""
     features, _ = holdout
     digest = hashlib.sha256(HOLDOUT_PATH.read_bytes()).hexdigest()
-    assert digest == predictor.metadata["holdout_sha256"]
+    assert digest == REFERENCE_HOLDOUT_SHA256
+    assert predictor.metadata["holdout_sha256"] == REFERENCE_HOLDOUT_SHA256
     assert len(features) == predictor.metadata["holdout_rows"]
 
 

@@ -11,6 +11,12 @@ MODEL_PATH = ARTIFACTS_DIR / "dropout_model.joblib"
 METADATA_PATH = ARTIFACTS_DIR / "model_metadata.json"
 HOLDOUT_PATH = ARTIFACTS_DIR / "holdout_test.csv"
 
-# Hash SHA-256 opcional fixado por variável de ambiente para ambientes de produção;
-# quando ausente, utiliza-se o valor registrado em model_metadata.json.
-EXPECTED_MODEL_SHA256 = os.getenv("EXPECTED_MODEL_SHA256")
+
+def get_pinned_model_sha256():
+    """Retorna o hash SHA-256 do modelo fixado na variável EXPECTED_MODEL_SHA256, se houver.
+
+    A variável é lida no momento da carga do modelo, e não na importação deste
+    módulo. Em produção, ela permite fixar o hash esperado fora do diretório de
+    artefatos; quando ausente, vale o hash registrado em model_metadata.json.
+    """
+    return os.getenv("EXPECTED_MODEL_SHA256")
