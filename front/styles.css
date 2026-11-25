@@ -253,7 +253,11 @@ h1 {
     gap: 3.5rem;
     align-items: start;
   }
+}
 
+/* O painel só acompanha a rolagem quando cabe inteiro na janela; em telas mais
+   baixas, a sua parte inferior ficaria fora da área visível */
+@media (min-width: 64rem) and (min-height: 56rem) {
   .plate {
     position: sticky;
     top: 1.75rem;
@@ -539,15 +543,6 @@ h1 {
   border-color: var(--ink-soft);
 }
 
-.button__arrow {
-  display: inline-block;
-  transition: transform 160ms ease;
-}
-
-.button--primary:hover .button__arrow {
-  transform: translateX(3px);
-}
-
 .button--ghost {
   color: var(--muted);
   padding-inline: 0.875rem;
@@ -568,7 +563,6 @@ h1 {
    Prancha de Parecer (Painel de resultado)
    -------------------------------------------------------------------------- */
 .plate {
-  position: relative;
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   padding: 1.5rem 1.625rem;

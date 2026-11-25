@@ -146,6 +146,13 @@ def test_validation_errors_omit_submitted_values(client):
     )
 
 
+def test_predict_rejects_oversized_body(client):
+    """Corpos acima do limite, como JSON com aninhamento profundo, devem resultar em 413."""
+    response = client.post("/predict", data="[" * 20_000, content_type="application/json")
+
+    assert response.status_code == HTTPStatus.REQUEST_ENTITY_TOO_LARGE
+
+
 def test_model_info_reports_holdout_metrics(client):
     """O endpoint /model deve identificar o modelo e as suas métricas no holdout."""
     response = client.get("/model")

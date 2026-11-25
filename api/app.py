@@ -14,6 +14,9 @@ from flask_openapi3 import Info, OpenAPI, Tag
 from ml import DropoutPredictor
 from schemas import ModelInfoSchema, PredictionSchema, StudentSchema, ValidationErrorSchema
 
+# Tamanho máximo aceito para o corpo de uma requisição, em bytes
+MAX_REQUEST_BYTES = 4 * 1024
+
 info = Info(
     title="API de Predição de Evasão Estudantil",
     version="1.0.0",
@@ -36,6 +39,11 @@ app = OpenAPI(
     validation_error_model=ValidationErrorSchema,
     validation_error_callback=validation_error_response,
 )
+
+# O payload de um estudante ocupa poucas centenas de bytes. Corpos acima do limite
+# são recusados com status 413 antes do parse, o que também barra JSON com
+# aninhamento profundo, capaz de esgotar a recursão do parser e causar erro 500
+app.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_BYTES
 
 # O front-end é aberto como arquivo local, em origem distinta da API. A liberação
 # vale para a demonstração local; em produção, as origens devem ser restringidas.
@@ -65,7 +73,8 @@ def predict(body: StudentSchema):
     """Prediz se o estudante tende a evadir ou a concluir o curso.
 
     Os dados são validados quanto ao tipo, ao intervalo e à consistência entre
-    campos. Entradas inválidas resultam em resposta 422 com a descrição do erro.
+    campos. Entradas inválidas resultam em resposta 422 com a descrição do erro,
+    e corpos acima do limite de tamanho, em resposta 413.
     """
     student = body.model_dump()
     prediction, label, score = predictor.predict_student(student)

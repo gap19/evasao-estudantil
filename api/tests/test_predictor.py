@@ -118,6 +118,18 @@ def test_inconsistent_metadata_is_rejected(tmp_path, changes):
         DropoutPredictor.from_artifacts(metadata_path=write_metadata(tmp_path, **changes))
 
 
+@pytest.mark.parametrize("field", ["model_sha256", "class_labels", "holdout_metrics"])
+def test_incomplete_metadata_is_rejected(tmp_path, field):
+    """Metadados sem um campo obrigatório devem bloquear a carga com erro de integridade."""
+    metadata = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+    del metadata[field]
+    incomplete_metadata = tmp_path / METADATA_PATH.name
+    incomplete_metadata.write_text(json.dumps(metadata), encoding="utf-8")
+
+    with pytest.raises(ModelIntegrityError, match=field):
+        DropoutPredictor.from_artifacts(metadata_path=incomplete_metadata)
+
+
 def test_sklearn_version_mismatch_emits_warning(tmp_path):
     """Uma divergência na versão do Scikit-Learn deve emitir warning na carga."""
     custom_metadata = write_metadata(tmp_path, sklearn_version="0.0.0")

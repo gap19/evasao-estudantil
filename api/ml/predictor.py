@@ -20,8 +20,32 @@ SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 MIN_CONTRIBUTION = 1e-6
 
 
+# Campos dos metadados exigidos pela carga do modelo, pela predição e pelo endpoint /model
+REQUIRED_METADATA_FIELDS = (
+    "model_name",
+    "features",
+    "target",
+    "class_labels",
+    "holdout_metrics",
+    "training_rows",
+    "holdout_rows",
+    "model_sha256",
+)
+
+
 class ModelIntegrityError(RuntimeError):
     """Indica artefatos do modelo adulterados, incompletos ou incoerentes entre si."""
+
+
+def check_required_fields(metadata):
+    """Confere se os metadados são um objeto JSON com todos os campos obrigatórios."""
+    if not isinstance(metadata, dict):
+        raise ModelIntegrityError("Os metadados do modelo devem ser um objeto JSON.")
+    missing = [field for field in REQUIRED_METADATA_FIELDS if field not in metadata]
+    if missing:
+        raise ModelIntegrityError(
+            f"Os metadados não contêm os campos obrigatórios: {', '.join(missing)}."
+        )
 
 
 def normalize_sha256(value):
@@ -77,6 +101,7 @@ class DropoutPredictor:
         as features e as classes do pipeline carregado.
         """
         metadata = json.loads(Path(metadata_path).read_text(encoding="utf-8"))
+        check_required_fields(metadata)
         if expected_sha256 is None:
             expected_sha256 = get_pinned_model_sha256()
         pinned_sha256 = None if expected_sha256 is None else normalize_sha256(expected_sha256)

@@ -7,6 +7,9 @@
 // Endereço do back-end em execução local
 const API_URL = "http://127.0.0.1:5000";
 
+// Tempo máximo de espera por uma resposta da API, em milissegundos
+const REQUEST_TIMEOUT_MS = 10000;
+
 // Maior valor absoluto da função de decisão representado no eixo do resultado
 const SCORE_AXIS_LIMIT = 8;
 
@@ -134,7 +137,9 @@ const signedFormat = new Intl.NumberFormat("pt-BR", {
 async function loadModelInfo() {
   let response;
   try {
-    response = await fetch(`${API_URL}/model`);
+    response = await fetch(`${API_URL}/model`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
   } catch (error) {
     showModelStatus(MESSAGES.apiUnavailable);
     return;
@@ -239,7 +244,11 @@ function handleFormChange() {
 function setFieldFeedback(container, errorEl, input, message) {
   input.setCustomValidity(message);
   container.classList.toggle("is-invalid", Boolean(message));
-  errorEl.textContent = message;
+  // O texto só é regravado quando muda, para que o aviso (role="alert") não seja
+  // anunciado novamente a cada alteração feita em outro campo
+  if (errorEl.textContent !== message) {
+    errorEl.textContent = message;
+  }
   errorEl.hidden = !message;
 }
 
@@ -292,6 +301,7 @@ async function requestPrediction(student) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(student),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
     throw new Error(MESSAGES.apiUnavailable);
