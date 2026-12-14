@@ -1,9 +1,5 @@
 "use strict";
 
-/* --------------------------------------------------------------------------
-   Configuração
-   -------------------------------------------------------------------------- */
-
 // Endereço do back-end em execução local
 const API_URL = "http://127.0.0.1:5000";
 
@@ -11,7 +7,7 @@ const API_URL = "http://127.0.0.1:5000";
 const REQUEST_TIMEOUT_MS = 10000;
 
 // Maior valor absoluto da função de decisão representado no eixo do resultado
-const SCORE_AXIS_LIMIT = 8;
+const SCORE_AXIS_LIMIT = 7;
 
 // Perfis de exemplo para demonstração
 const EXAMPLES = {
@@ -56,6 +52,13 @@ const MESSAGES = {
   approvalBelowMinimum: "Quando há unidades aprovadas, a média deve ser de ao menos 9,5.",
 };
 
+// Tipos de erro 422 emitidos pelas regras de consistência entre campos da API
+const CONSISTENCY_ERRORS = new Set([
+  "inconsistent_units",
+  "inconsistent_evaluations",
+  "inconsistent_grade",
+]);
+
 const FIELD_LABELS = {
   age_at_enrollment: "Idade na matrícula",
   admission_grade: "Nota de admissão",
@@ -72,13 +75,11 @@ const FIELD_LABELS = {
 // Preferência do sistema por menos animações, respeitada na rolagem até o resultado
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-/* --------------------------------------------------------------------------
-   Elementos do DOM
-   -------------------------------------------------------------------------- */
-
+// Elementos do DOM
 const form = document.getElementById("student-form");
 const submitButton = document.getElementById("submit-button");
 const submitLabel = submitButton.querySelector(".button__label");
+const SUBMIT_LABEL = submitLabel.textContent;
 const modelStatus = document.getElementById("model-status");
 const modelData = document.getElementById("model-data");
 const presetButtons = Array.from(document.querySelectorAll("[data-example]"));
@@ -106,17 +107,12 @@ const scoreCaption = document.getElementById("score-caption");
 const scoreFactors = document.getElementById("score-factors");
 const factorsList = document.getElementById("factors-list");
 
-/* --------------------------------------------------------------------------
-   Estado
-   -------------------------------------------------------------------------- */
-
 // Revisão dos dados do formulário: muda a cada edição, preset ou limpeza, o que
 // permite descartar respostas que cheguem depois de os dados terem sido alterados
 let formRevision = 0;
 
-/* --------------------------------------------------------------------------
-   Formatação
-   -------------------------------------------------------------------------- */
+// Requisição de predição em andamento, cancelada quando os dados mudam
+let activeController = null;
 
 const integerFormat = new Intl.NumberFormat("pt-BR");
 const decimalFormat = new Intl.NumberFormat("pt-BR", {
@@ -128,10 +124,6 @@ const signedFormat = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 2,
   signDisplay: "always",
 });
-
-/* --------------------------------------------------------------------------
-   Ficha do modelo
-   -------------------------------------------------------------------------- */
 
 /** Consulta o endpoint /model e preenche a ficha do modelo no cabeçalho. */
 async function loadModelInfo() {
@@ -164,7 +156,17 @@ function showModelStatus(message) {
 }
 
 function renderModelInfo(info) {
-  const metrics = info.holdout_metrics;
+  const metrics = info && info.holdout_metrics;
+  const isValid =
+    typeof info?.model_name === "string" &&
+    info.model_name.trim() !== "" &&
+    Number.isFinite(info.training_rows) &&
+    Number.isFinite(info.holdout_rows) &&
+    ["accuracy", "precision", "recall", "f1"].every((name) => Number.isFinite(metrics?.[name]));
+  if (!isValid) {
+    throw new Error("Ficha do modelo inválida");
+  }
+
   const values = {
     model_name: info.model_name,
     training_rows: `n = ${integerFormat.format(info.training_rows)}`,
@@ -182,25 +184,14 @@ function renderModelInfo(info) {
   modelStatus.classList.remove("is-error");
   modelStatus.hidden = true;
   modelData.hidden = false;
-
-  requestAnimationFrame(() => {
-    modelData.querySelectorAll("[data-meter]").forEach((bar) => {
-      const ratio = Number(metrics[bar.dataset.meter]) || 0;
-      const clamped = Math.max(0, Math.min(1, ratio));
-      bar.style.width = `${(clamped * 100).toFixed(1)}%`;
-    });
-  });
 }
 
-/* --------------------------------------------------------------------------
-   Formulário
-   -------------------------------------------------------------------------- */
-
-/** Lê o formulário e converte os valores em números. */
+/** Lê o formulário e converte os valores em números; campos vazios resultam em NaN. */
 function readForm() {
   const student = {};
   new FormData(form).forEach((value, name) => {
-    student[name] = Number(value);
+    const text = String(value).trim();
+    student[name] = text === "" ? Number.NaN : Number(text);
   });
   return student;
 }
@@ -233,6 +224,7 @@ function fillForm(key) {
  */
 function handleFormChange() {
   formRevision += 1;
+  cancelPendingRequest();
   validateConsistency();
   if (resultContent.hidden) {
     showIdleState();
@@ -289,21 +281,30 @@ function validateConsistency() {
   setFieldFeedback(fieldGrade, gradeErrorEl, units_grade_1st_sem, gradeMessage);
 }
 
-/* --------------------------------------------------------------------------
-   Predição
-   -------------------------------------------------------------------------- */
+/** Interrompe a predição em andamento e libera o botão de envio. */
+function cancelPendingRequest() {
+  if (activeController) {
+    activeController.abort();
+    activeController = null;
+  }
+  submitButton.disabled = false;
+  submitLabel.textContent = SUBMIT_LABEL;
+}
 
 /** Envia os dados do estudante à API e retorna o resultado da predição. */
-async function requestPrediction(student) {
+async function requestPrediction(student, cancelSignal) {
   let response;
   try {
     response = await fetch(`${API_URL}/predict`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(student),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.any([cancelSignal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
     });
   } catch (error) {
+    if (cancelSignal.aborted) {
+      throw error;
+    }
     throw new Error(MESSAGES.apiUnavailable);
   }
 
@@ -324,7 +325,7 @@ function describeValidationErrors(errors) {
   if (!Array.isArray(errors) || errors.length === 0) {
     return MESSAGES.rejected;
   }
-  const consistencyError = errors.find((error) => Array.isArray(error.loc) && error.loc.length === 0);
+  const consistencyError = errors.find((error) => error && CONSISTENCY_ERRORS.has(error.type));
   if (consistencyError) {
     return consistencyError.msg;
   }
@@ -379,7 +380,7 @@ function renderScoreAxis(score) {
   scoreFill.style.width = `${fillWidth}%`;
 
   scoreCaption.textContent =
-    "O zero representa a fronteira entre as classes. Na faixa hachurada de -1 a +1, " +
+    "O zero representa a fronteira entre as classes. Na faixa tracejada de -1 a +1, " +
     "correspondente à margem do classificador, a decisão é mais próxima da fronteira.";
 }
 
@@ -406,8 +407,12 @@ function renderFactors(factors) {
 
     const delta = document.createElement("span");
     delta.className = `factors__delta factors__delta--${direction}`;
-    const targetLabel = direction === "dropout" ? "Evasão" : "Conclusão";
-    delta.textContent = `${signedFormat.format(contribution)} (${targetLabel})`;
+    delta.textContent = signedFormat.format(contribution);
+    const targetLabel = direction === "dropout" ? "evasão" : "conclusão";
+    const spoken = document.createElement("span");
+    spoken.className = "visually-hidden";
+    spoken.textContent = ` em direção à ${targetLabel}`;
+    delta.append(spoken);
 
     row.append(name, delta);
 
@@ -467,6 +472,7 @@ function markResultAsStale() {
 
 function clearResult() {
   formRevision += 1;
+  cancelPendingRequest();
   setActivePreset(null);
   setFieldFeedback(fieldApproved, approvedErrorEl, form.elements.units_approved_1st_sem, "");
   setFieldFeedback(fieldGrade, gradeErrorEl, form.elements.units_grade_1st_sem, "");
@@ -480,13 +486,16 @@ async function handleSubmit(event) {
     return;
   }
 
+  cancelPendingRequest();
   const revision = formRevision;
+  const controller = new AbortController();
+  activeController = controller;
   submitButton.disabled = true;
   submitLabel.textContent = "Calculando...";
   try {
-    const prediction = await requestPrediction(readForm());
+    const prediction = await requestPrediction(readForm(), controller.signal);
     // Uma resposta que chega depois de o formulário ter sido alterado é descartada
-    if (revision !== formRevision) {
+    if (controller.signal.aborted || revision !== formRevision) {
       return;
     }
     renderPrediction(prediction);
@@ -495,18 +504,17 @@ async function handleSubmit(event) {
     }
     result.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest" });
   } catch (error) {
-    if (revision === formRevision) {
+    if (!controller.signal.aborted && revision === formRevision) {
       renderError(error.message);
     }
   } finally {
-    submitButton.disabled = false;
-    submitLabel.textContent = "Calcular predição";
+    if (activeController === controller) {
+      activeController = null;
+      submitButton.disabled = false;
+      submitLabel.textContent = SUBMIT_LABEL;
+    }
   }
 }
-
-/* --------------------------------------------------------------------------
-   Event listeners
-   -------------------------------------------------------------------------- */
 
 form.addEventListener("submit", handleSubmit);
 form.addEventListener("reset", clearResult);

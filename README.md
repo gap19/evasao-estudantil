@@ -125,4 +125,4 @@ O dataset original é distribuído sob a licença [Creative Commons Attribution 
 
 ## Vídeo de apresentação
 
-O vídeo de apresentação da aplicação está disponível em: *link a ser inserido*.
+O vídeo de apresentação da aplicação está disponível no YouTube: [https://youtu.be/rJNKisbvoKI](https://youtu.be/rJNKisbvoKI).

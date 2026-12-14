@@ -13,76 +13,60 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="page">
+  <div class="container">
 
-    <header class="masthead">
-      <div class="masthead__top">
-        <div class="masthead__title-block">
-          <h1>Predição de evasão no ensino superior</h1>
-        </div>
-        <p class="lede">
-          Informe os dados acadêmicos e financeiros de um estudante ao final do primeiro semestre
-          letivo. O modelo classifica o perfil entre conclusão e evasão e indica os fatores que
-          mais pesaram no resultado.
-        </p>
-      </div>
-
-      <!-- Ficha técnica do modelo, preenchida pelo endpoint /model -->
-      <section class="spec-strip" aria-label="Ficha do modelo em uso">
-        <p class="spec-strip__status" id="model-status" role="status">Consultando a API...</p>
-        <div class="spec-strip__grid" id="model-data" hidden>
-          <dl class="spec-group spec-group--identity">
-            <div class="spec-item spec-item--model">
-              <dt>Modelo</dt>
-              <dd data-model="model_name"></dd>
-            </div>
-            <div class="spec-item">
-              <dt>Treinamento</dt>
-              <dd data-model="training_rows"></dd>
-            </div>
-            <div class="spec-item">
-              <dt>Teste</dt>
-              <dd data-model="holdout_rows"></dd>
-            </div>
-          </dl>
-
-          <dl class="spec-group spec-group--metrics">
-            <div class="spec-item spec-item--metric">
-              <dt>Acurácia</dt>
-              <dd>
-                <span data-model="accuracy"></span>
-                <span class="spec-meter" aria-hidden="true"><span data-meter="accuracy"></span></span>
-              </dd>
-            </div>
-            <div class="spec-item spec-item--metric">
-              <dt>Precisão</dt>
-              <dd>
-                <span data-model="precision"></span>
-                <span class="spec-meter" aria-hidden="true"><span data-meter="precision"></span></span>
-              </dd>
-            </div>
-            <div class="spec-item spec-item--metric">
-              <dt>Revocação</dt>
-              <dd>
-                <span data-model="recall"></span>
-                <span class="spec-meter" aria-hidden="true"><span data-meter="recall"></span></span>
-              </dd>
-            </div>
-            <div class="spec-item spec-item--metric">
-              <dt>F1</dt>
-              <dd>
-                <span data-model="f1"></span>
-                <span class="spec-meter" aria-hidden="true"><span data-meter="f1"></span></span>
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
+    <header class="site-header">
+      <h1>Predição de evasão no ensino superior</h1>
+      <p class="site-header__intro">
+        Informe os dados acadêmicos e financeiros de um estudante ao final do primeiro semestre
+        letivo. O modelo classifica o perfil entre conclusão e evasão e indica os fatores que
+        mais pesaram no resultado.
+      </p>
     </header>
 
-    <main class="workspace">
+    <!-- Ficha do modelo, preenchida pelo endpoint /model -->
+    <section class="model-bar" aria-label="Ficha do modelo em uso">
+      <p class="model-bar__status" id="model-status" role="status">Consultando a API...</p>
+      <div class="model-bar__grid" id="model-data" hidden>
+        <dl class="model-bar__group">
+          <div class="model-bar__item">
+            <dt>Modelo</dt>
+            <dd data-model="model_name"></dd>
+          </div>
+          <div class="model-bar__item">
+            <dt>Treinamento</dt>
+            <dd data-model="training_rows"></dd>
+          </div>
+          <div class="model-bar__item">
+            <dt>Teste</dt>
+            <dd data-model="holdout_rows"></dd>
+          </div>
+        </dl>
 
-      <form class="dossier" id="student-form">
+        <dl class="model-bar__group">
+          <div class="model-bar__item">
+            <dt>Acurácia</dt>
+            <dd data-model="accuracy"></dd>
+          </div>
+          <div class="model-bar__item">
+            <dt>Precisão</dt>
+            <dd data-model="precision"></dd>
+          </div>
+          <div class="model-bar__item">
+            <dt>Revocação</dt>
+            <dd data-model="recall"></dd>
+          </div>
+          <div class="model-bar__item">
+            <dt>F1</dt>
+            <dd data-model="f1"></dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <main class="layout">
+
+      <form class="student-form" id="student-form">
         <div class="presets" role="region" aria-label="Perfis de exemplo">
           <span class="presets__label">Casos de referência</span>
           <div class="presets__buttons">
@@ -97,12 +81,9 @@
           </div>
         </div>
 
-        <fieldset class="chapter" aria-labelledby="chapter-admission" aria-describedby="chapter-admission-desc">
-          <div class="chapter__aside">
-            <h2 class="chapter__title" id="chapter-admission">Ingresso</h2>
-            <p class="chapter__desc" id="chapter-admission-desc">Idade na matrícula e notas de acesso ao curso.</p>
-          </div>
-          <div class="chapter__fields">
+        <fieldset class="form-section">
+          <legend class="form-section__title">Ingresso</legend>
+          <div class="field-grid field-grid--three">
             <div class="field">
               <label for="age_at_enrollment">Idade na matrícula</label>
               <input type="number" id="age_at_enrollment" name="age_at_enrollment"
@@ -130,12 +111,9 @@
           </div>
         </fieldset>
 
-        <fieldset class="chapter" aria-labelledby="chapter-financial" aria-describedby="chapter-financial-desc">
-          <div class="chapter__aside">
-            <h2 class="chapter__title" id="chapter-financial">Situação financeira</h2>
-            <p class="chapter__desc" id="chapter-financial-desc">Bolsa de estudos e adimplência na instituição.</p>
-          </div>
-          <div class="chapter__fields">
+        <fieldset class="form-section">
+          <legend class="form-section__title">Situação financeira</legend>
+          <div class="field-grid field-grid--three">
             <div class="field">
               <span class="field__label" id="scholarship_holder-label">Bolsista</span>
               <div class="segmented" role="radiogroup" aria-labelledby="scholarship_holder-label">
@@ -166,12 +144,9 @@
           </div>
         </fieldset>
 
-        <fieldset class="chapter" aria-labelledby="chapter-semester" aria-describedby="chapter-semester-desc">
-          <div class="chapter__aside">
-            <h2 class="chapter__title" id="chapter-semester">Primeiro semestre</h2>
-            <p class="chapter__desc" id="chapter-semester-desc">Disciplinas cursadas, avaliações e notas obtidas.</p>
-          </div>
-          <div class="chapter__fields chapter__fields--two">
+        <fieldset class="form-section">
+          <legend class="form-section__title">Primeiro semestre</legend>
+          <div class="field-grid field-grid--two">
             <div class="field">
               <label for="units_enrolled_1st_sem">Unidades matriculadas</label>
               <input type="number" id="units_enrolled_1st_sem" name="units_enrolled_1st_sem"
@@ -209,79 +184,59 @@
           </div>
         </fieldset>
 
-        <div class="actions">
+        <div class="form-actions">
           <button type="submit" class="button button--primary" id="submit-button">
             <span class="button__label">Calcular predição</span>
           </button>
-          <button type="reset" class="button button--ghost">Limpar formulário</button>
+          <button type="reset" class="button button--secondary">Limpar formulário</button>
         </div>
       </form>
 
-      <aside class="plate" id="result" aria-labelledby="result-title">
-        <div class="plate__header">
-          <h2 class="plate__title" id="result-title">Resultado da avaliação</h2>
-          <span class="plate__badge" id="result-badge">Aguardando envio</span>
+      <aside class="result-panel" id="result" aria-labelledby="result-title">
+        <div class="result-panel__header">
+          <h2 class="result-panel__title" id="result-title">Resultado da avaliação</h2>
+          <span class="result-panel__badge" id="result-badge">Aguardando envio</span>
         </div>
 
-        <div class="plate__body" aria-live="polite">
-          <!-- Empty state exibido enquanto nenhum perfil foi enviado -->
-          <div class="plate__empty" id="result-placeholder">
-            <div class="idle-ruler" aria-hidden="true">
-              <div class="idle-ruler__track">
-                <span class="idle-ruler__margin"></span>
-                <span class="idle-ruler__zero"></span>
-              </div>
-              <div class="idle-ruler__labels">
-                <span>Conclusão</span>
-                <span>-1</span>
-                <span>0</span>
-                <span>+1</span>
-                <span>Evasão</span>
-              </div>
-            </div>
-            <p class="plate__empty-copy">
+        <div class="result-panel__body" aria-live="polite">
+          <div class="result-panel__empty" id="result-placeholder">
+            <p>
               Após o envio do formulário, este painel exibirá a classe estimada, a posição do
               estudante na função de decisão e os principais fatores que influenciaram o escore.
             </p>
           </div>
 
-          <div class="plate__content" id="result-content" hidden>
-            <div class="verdict">
-              <p class="verdict__eyebrow">Classe predita</p>
-              <p class="verdict__class" id="result-label"></p>
-              <p class="verdict__zone" id="result-zone" hidden></p>
-              <p class="verdict__summary" id="result-summary"></p>
+          <div class="result-panel__content" id="result-content" hidden>
+            <div class="prediction-summary">
+              <p class="prediction-summary__label">Classe predita</p>
+              <p class="prediction-summary__value" id="result-label"></p>
+              <p class="prediction-summary__zone" id="result-zone" hidden></p>
+              <p class="prediction-summary__text" id="result-summary"></p>
             </div>
 
             <!-- Eixo da função de decisão do classificador linear -->
-            <figure class="axis" id="score-axis" hidden>
-              <div class="axis__head">
-                <span class="axis__label">Função de decisão</span>
-                <span class="axis__value" id="score-value"></span>
+            <figure class="score-axis" id="score-axis" hidden>
+              <div class="score-axis__head">
+                <span class="score-axis__label">Função de decisão</span>
+                <span class="score-axis__value" id="score-value"></span>
               </div>
-              <div class="axis__stage" aria-hidden="true">
-                <div class="axis__track">
-                  <span class="axis__margin" title="Margem do classificador (-1 a +1)"></span>
-                  <span class="axis__fill" id="score-fill"></span>
-                  <span class="axis__tick axis__tick--minor" style="left: 25%"></span>
-                  <span class="axis__tick" style="left: 43.75%"></span>
-                  <span class="axis__tick axis__tick--zero" style="left: 50%"></span>
-                  <span class="axis__tick" style="left: 56.25%"></span>
-                  <span class="axis__tick axis__tick--minor" style="left: 75%"></span>
-                  <span class="axis__marker" id="score-marker"></span>
-                </div>
+              <div class="score-axis__track" aria-hidden="true">
+                <span class="score-axis__margin" title="Margem do classificador (-1 a +1)"></span>
+                <span class="score-axis__fill" id="score-fill"></span>
+                <span class="score-axis__zero"></span>
+                <span class="score-axis__marker" id="score-marker"></span>
               </div>
-              <div class="axis__scale" aria-hidden="true">
+              <div class="score-axis__scale" aria-hidden="true">
                 <span style="left: 0%">Conclusão</span>
-                <span style="left: 43.75%">-1</span>
+                <span style="left: 42.86%">-1</span>
                 <span style="left: 50%">0</span>
-                <span style="left: 56.25%">+1</span>
+                <span style="left: 57.14%">+1</span>
                 <span style="left: 100%">Evasão</span>
               </div>
               <figcaption id="score-caption"></figcaption>
             </figure>
 
-            <!-- Decomposição aditiva das contribuições por feature -->
+            <!-- Contribuição de cada feature para o escore -->
             <div class="factors" id="score-factors" hidden>
               <div class="factors__head">
                 <p class="factors__title">Principais contribuições no escore</p>
@@ -293,22 +248,22 @@
               <ul class="factors__list" id="factors-list"></ul>
             </div>
 
-            <p class="plate__stale" id="result-stale" hidden>
+            <p class="result-panel__stale" id="result-stale" hidden>
               Os dados foram alterados após o cálculo. Envie o formulário novamente para atualizar o resultado.
             </p>
           </div>
         </div>
 
-        <p class="plate__error" id="result-error" role="alert" hidden></p>
+        <p class="result-panel__error" id="result-error" role="alert" hidden></p>
 
-        <p class="plate__note">
+        <p class="result-panel__note">
           Estimativa estatística de apoio à decisão. Não substitui a avaliação de um profissional.
         </p>
       </aside>
 
     </main>
 
-    <footer class="colophon">
+    <footer class="site-footer">
       <p>
         Dados de treinamento: Realinho et al. (2021), <cite>Predict Students' Dropout and Academic Success</cite>,
         UCI Machine Learning Repository (CC BY 4.0).

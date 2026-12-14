@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import math
 import re
 import warnings
 from pathlib import Path
@@ -32,13 +33,31 @@ REQUIRED_METADATA_FIELDS = (
     "model_sha256",
 )
 
+# Métricas de holdout exibidas pelo endpoint /model
+REQUIRED_HOLDOUT_METRICS = ("accuracy", "precision", "recall", "f1")
+
 
 class ModelIntegrityError(RuntimeError):
     """Indica artefatos do modelo adulterados, incompletos ou incoerentes entre si."""
 
 
+def is_number(value):
+    """Indica se o valor é um número finito, excluindo booleanos."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def is_positive_int(value):
+    """Indica se o valor é um inteiro positivo, excluindo booleanos."""
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def is_filled_text(value):
+    """Indica se o valor é um texto com algum conteúdo além de espaços."""
+    return isinstance(value, str) and bool(value.strip())
+
+
 def check_required_fields(metadata):
-    """Confere se os metadados são um objeto JSON com todos os campos obrigatórios."""
+    """Confere se os metadados são um objeto JSON com os campos obrigatórios e seus tipos."""
     if not isinstance(metadata, dict):
         raise ModelIntegrityError("Os metadados do modelo devem ser um objeto JSON.")
     missing = [field for field in REQUIRED_METADATA_FIELDS if field not in metadata]
@@ -46,6 +65,46 @@ def check_required_fields(metadata):
         raise ModelIntegrityError(
             f"Os metadados não contêm os campos obrigatórios: {', '.join(missing)}."
         )
+
+    for field in ("model_name", "target", "model_sha256"):
+        if not is_filled_text(metadata[field]):
+            raise ModelIntegrityError(f"O campo {field} dos metadados deve ser um texto.")
+
+    features = metadata["features"]
+    if (
+        not isinstance(features, list)
+        or not features
+        or not all(is_filled_text(feature) for feature in features)
+        or len(set(features)) != len(features)
+    ):
+        raise ModelIntegrityError(
+            "O campo features dos metadados deve ser uma lista de nomes únicos."
+        )
+
+    for field in ("training_rows", "holdout_rows"):
+        if not is_positive_int(metadata[field]):
+            raise ModelIntegrityError(f"O campo {field} dos metadados deve ser um inteiro positivo.")
+
+    metrics = metadata["holdout_metrics"]
+    if not isinstance(metrics, dict) or not all(
+        is_number(metrics.get(name)) for name in REQUIRED_HOLDOUT_METRICS
+    ):
+        raise ModelIntegrityError(
+            "O campo holdout_metrics dos metadados deve trazer as métricas "
+            f"{', '.join(REQUIRED_HOLDOUT_METRICS)}."
+        )
+
+    labels = metadata["class_labels"]
+    if not isinstance(labels, dict) or not labels or not all(map(is_filled_text, labels.values())):
+        raise ModelIntegrityError("O campo class_labels dos metadados deve mapear códigos a rótulos.")
+    try:
+        codes = {int(key) for key in labels}
+    except (TypeError, ValueError) as error:
+        raise ModelIntegrityError(
+            "Os códigos de class_labels nos metadados devem ser inteiros."
+        ) from error
+    if len(codes) != len(labels):
+        raise ModelIntegrityError("O campo class_labels dos metadados repete códigos de classe.")
 
 
 def normalize_sha256(value):
@@ -68,9 +127,13 @@ def check_metadata(pipeline, metadata):
     if labeled_classes != {int(label) for label in pipeline.classes_}:
         raise ModelIntegrityError("Os rótulos dos metadados diferem das classes do modelo.")
 
-    for field in ("feature_means", "feature_labels"):
+    for field, is_valid in (("feature_means", is_number), ("feature_labels", is_filled_text)):
         values = metadata.get(field)
-        if values is not None and not set(features) <= set(values):
+        if values is None:
+            continue
+        if not isinstance(values, dict) or not all(
+            feature in values and is_valid(values[feature]) for feature in features
+        ):
             raise ModelIntegrityError(f"O campo {field} dos metadados não cobre todas as features.")
 
 
@@ -100,7 +163,10 @@ class DropoutPredictor:
         ambiente EXPECTED_MODEL_SHA256. Os metadados também são conferidos contra
         as features e as classes do pipeline carregado.
         """
-        metadata = json.loads(Path(metadata_path).read_text(encoding="utf-8"))
+        try:
+            metadata = json.loads(Path(metadata_path).read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            raise ModelIntegrityError("Os metadados do modelo não contêm JSON válido.") from error
         check_required_fields(metadata)
         if expected_sha256 is None:
             expected_sha256 = get_pinned_model_sha256()

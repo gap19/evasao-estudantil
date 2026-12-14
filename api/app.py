@@ -14,7 +14,6 @@ from flask_openapi3 import Info, OpenAPI, Tag
 from ml import DropoutPredictor
 from schemas import ModelInfoSchema, PredictionSchema, StudentSchema, ValidationErrorSchema
 
-# Tamanho máximo aceito para o corpo de uma requisição, em bytes
 MAX_REQUEST_BYTES = 4 * 1024
 
 info = Info(
@@ -49,8 +48,14 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_BYTES
 # vale para a demonstração local; em produção, as origens devem ser restringidas.
 CORS(app)
 
-# O modelo é carregado uma única vez, na inicialização da aplicação
 predictor = DropoutPredictor.from_artifacts()
+
+@app.errorhandler(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+def payload_too_large_response(_error):
+    """Recusa corpos acima do limite com resposta JSON, como nos demais erros da API."""
+    message = f"O corpo da requisição excede o limite de {MAX_REQUEST_BYTES // 1024} KiB."
+    return make_response(jsonify({"error": message}), HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+
 
 docs_tag = Tag(name="Documentação", description="Documentação interativa da API")
 model_tag = Tag(name="Modelo", description="Informações do modelo e predição")

@@ -11,6 +11,7 @@ from config import METADATA_PATH, MODEL_PATH
 from ml import DropoutPredictor, ModelIntegrityError
 
 PINNED_SHA256_VARIABLE = "EXPECTED_MODEL_SHA256"
+FEATURE_NAMES = json.loads(METADATA_PATH.read_text(encoding="utf-8"))["features"]
 
 
 def write_metadata(directory, **changes):
@@ -109,8 +110,22 @@ def test_stale_metadata_is_rejected_with_pinned_hash(tmp_path):
         {"class_labels": {"0": "Conclusão", "2": "Evasão"}},
         {"features": ["age_at_enrollment", "admission_grade"]},
         {"feature_means": {"age_at_enrollment": 23.5}},
+        {"class_labels": ["0", "1"]},
+        {"class_labels": {"zero": "Conclusão", "1": "Evasão"}},
+        {"feature_means": FEATURE_NAMES},
+        {"feature_labels": FEATURE_NAMES},
+        {"holdout_metrics": {"accuracy": 0.88}},
     ],
-    ids=["classes divergentes", "features divergentes", "médias incompletas"],
+    ids=[
+        "classes divergentes",
+        "features divergentes",
+        "médias incompletas",
+        "rótulos em lista",
+        "classe não inteira",
+        "médias em lista",
+        "rótulos de features em lista",
+        "métricas incompletas",
+    ],
 )
 def test_inconsistent_metadata_is_rejected(tmp_path, changes):
     """Metadados incoerentes com o pipeline carregado devem bloquear a carga."""
@@ -128,6 +143,15 @@ def test_incomplete_metadata_is_rejected(tmp_path, field):
 
     with pytest.raises(ModelIntegrityError, match=field):
         DropoutPredictor.from_artifacts(metadata_path=incomplete_metadata)
+
+
+def test_corrupted_metadata_json_is_rejected(tmp_path):
+    """Metadados que não sejam um JSON válido devem bloquear a carga com erro de integridade."""
+    corrupted_metadata = tmp_path / METADATA_PATH.name
+    corrupted_metadata.write_text("{invalido", encoding="utf-8")
+
+    with pytest.raises(ModelIntegrityError):
+        DropoutPredictor.from_artifacts(metadata_path=corrupted_metadata)
 
 
 def test_sklearn_version_mismatch_emits_warning(tmp_path):

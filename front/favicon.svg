@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Ícone da aplicação: metade da conclusão (esquerda) e metade da evasão (direita),
-       nas mesmas cores do resultado e na mesma ordem do eixo da função de decisão -->
+  <!-- Metade da conclusão (esquerda) e metade da evasão (direita), nas cores do resultado -->
   <style>
-    .completion { fill: #1b5e63; }
-    .dropout { fill: #b5452d; }
+    .completion { fill: #165c61; }
+    .dropout { fill: #a93d26; }
     @media (prefers-color-scheme: dark) {
-      .completion { fill: #5eb2b8; }
-      .dropout { fill: #df775d; }
+      .completion { fill: #63bac0; }
+      .dropout { fill: #e47e65; }
     }
   </style>
   <path class="completion" d="M16 1 A15 15 0 0 0 16 31 Z"/>

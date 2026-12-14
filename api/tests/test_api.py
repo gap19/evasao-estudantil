@@ -151,6 +151,31 @@ def test_predict_rejects_oversized_body(client):
     response = client.post("/predict", data="[" * 20_000, content_type="application/json")
 
     assert response.status_code == HTTPStatus.REQUEST_ENTITY_TOO_LARGE
+    assert response.is_json
+    assert "error" in response.get_json()
+
+
+@pytest.mark.parametrize(
+    "payload",
+    ['{"age_at_enrollment": }', "[1, 2, 3]", "null"],
+    ids=["JSON malformado", "lista", "nulo"],
+)
+def test_predict_rejects_malformed_or_non_object_json(client, payload):
+    """JSON inválido ou que não seja um objeto deve resultar em 422 sem eco do conteúdo."""
+    response = client.post("/predict", data=payload, content_type="application/json")
+
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    errors = response.get_json()
+    assert errors
+    assert all(set(error) == {"type", "loc", "msg"} for error in errors)
+
+
+def test_home_redirects_to_openapi(client):
+    """A raiz da API deve redirecionar para a documentação interativa."""
+    response = client.get("/")
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert response.headers["Location"].endswith("/openapi")
 
 
 def test_model_info_reports_holdout_metrics(client):
